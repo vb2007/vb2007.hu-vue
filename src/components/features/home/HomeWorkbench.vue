@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Home's one card: the switch above it picks the tool, and the card becomes it, sized for the job
- * (a link needs a line, a paste needs a page). Each tool keeps what was typed while another is on
- * show.
+ * Home's one card: the switch in its head picks the tool, and the card becomes it, sized for the
+ * job (a link needs a line, a paste needs a page). Each tool keeps what was typed while another is
+ * on show.
  */
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -49,86 +49,53 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
 </script>
 
 <template>
-  <div class="home">
-    <!-- Outside the card, so it stays put (and keeps the focus) while the card under it changes. -->
-    <SegmentedControl
-      v-model="tool"
-      class="home__switch"
-      legend="Tool"
-      hide-legend
-      :options="TOOLS"
-    />
-    <div class="bench" :class="`bench--${tool}`">
-      <Transition name="tool" mode="out-in">
-        <KeepAlive>
-          <ShortenPanel v-if="tool === 'shorten'" as="h1" title-hidden />
-          <PasteComposer v-else-if="tool === 'paste'" as="h1" title-hidden />
-          <UploadComposer
-            v-else
-            as="h1"
-            title-hidden
-            :usage="usage"
-            @uploaded="loadUsage"
-            @refused="loadUsage"
-          />
-        </KeepAlive>
-      </Transition>
-      <p class="bench__foot">
-        <RouterLink v-if="isLoggedIn" class="meta-link" :to="current.to">
-          {{ current.mine }} <AppIcon name="arrow" :size="14" />
-        </RouterLink>
-        <template v-else
-          >Opening a shared link, paste or file needs no account; making one does.</template
-        >
-      </p>
+  <div class="bench" :class="`bench--${tool}`">
+    <!-- The card's head, outside the tool's own panel: it stays put (and keeps the focus) while the
+         panel under it changes. -->
+    <div class="bench__head">
+      <SegmentedControl
+        v-model="tool"
+        class="bench__switch"
+        legend="Tool"
+        hide-legend
+        :options="TOOLS"
+      />
     </div>
+    <Transition name="tool" mode="out-in">
+      <KeepAlive>
+        <ShortenPanel v-if="tool === 'shorten'" as="h1" title-hidden />
+        <PasteComposer v-else-if="tool === 'paste'" as="h1" title-hidden />
+        <UploadComposer
+          v-else
+          as="h1"
+          title-hidden
+          :usage="usage"
+          @uploaded="loadUsage"
+          @refused="loadUsage"
+        />
+      </KeepAlive>
+    </Transition>
+    <p class="bench__foot">
+      <RouterLink v-if="isLoggedIn" class="meta-link" :to="current.to">
+        {{ current.mine }} <AppIcon name="arrow" :size="14" />
+      </RouterLink>
+      <template v-else
+        >Opening a shared link, paste or file needs no account; making one does.</template
+      >
+    </p>
   </div>
 </template>
 
 <style scoped>
-.home {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--sp-4);
-  padding-top: clamp(0rem, 4vh, 2.5rem);
-  /* The switch measures this, to give up its icons and some padding on a phone. */
-  container-type: inline-size;
-}
-
-/* The page's one control that isn't in the card: a size up, and always in the same place. */
-.home__switch :deep(.segments__row) {
-  box-shadow: var(--shadow-sunk), var(--shadow-lift);
-}
-
-.home__switch :deep(.segment__key) {
-  min-height: 2.5rem;
-  padding-inline: var(--sp-5);
-  font-size: var(--fs-base);
-}
-
-@container (max-width: 26rem) {
-  .home__switch {
-    justify-self: stretch;
-  }
-
-  .home__switch :deep(.segment__key) {
-    padding-inline: var(--sp-2);
-    font-size: var(--fs-sm);
-  }
-
-  .home__switch :deep(.segment__key svg) {
-    display: none;
-  }
-}
-
 /* The card is as wide as its tool needs, and travels between the sizes when the tool changes. */
 .bench {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-3);
   width: 100%;
   max-width: 42rem;
+  margin: clamp(0rem, 4vh, 2.5rem) auto 0;
+  /* The switch measures this, to give up its icons and some padding on a phone. */
+  container-type: inline-size;
   transition: max-width var(--dur-slow) var(--ease-out);
 }
 
@@ -138,6 +105,44 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
 
 .bench--paste {
   max-width: 72rem;
+}
+
+/* The label strip every unit has, holding the switch; the tool's panel joins it from below. The
+   switch is centred, so it keeps its place while the strip changes width around it. */
+.bench__head {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--c-strip);
+  box-shadow: inset 0 1px 0 var(--c-highlight);
+}
+
+.bench :deep(.board) {
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.bench__switch :deep(.segment__key) {
+  min-height: 2.375rem;
+  padding-inline: var(--sp-5);
+  font-size: var(--fs-base);
+}
+
+@container (max-width: 26rem) {
+  .bench__switch {
+    flex: 1;
+  }
+
+  .bench__switch :deep(.segment__key) {
+    padding-inline: var(--sp-2);
+    font-size: var(--fs-sm);
+  }
+
+  .bench__switch :deep(.segment__key svg) {
+    display: none;
+  }
 }
 
 /* Home's controls are a size up: this is the page's whole job. */
@@ -161,6 +166,7 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
 
 .bench__foot {
   max-width: none;
+  margin-top: var(--sp-3);
   padding: 0 var(--sp-1);
   font-size: var(--fs-sm);
   color: var(--c-ink-soft);
