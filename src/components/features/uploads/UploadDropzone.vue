@@ -116,7 +116,7 @@ const onDrop = (event: DragEvent) => {
   box-shadow: var(--shadow-key);
   color: var(--c-ink-soft);
   transition:
-    transform var(--dur-base) var(--ease-snap),
+    transform var(--dur-base) var(--ease-out),
     background-color var(--dur-quick) ease,
     border-color var(--dur-quick) ease,
     color var(--dur-quick) ease;

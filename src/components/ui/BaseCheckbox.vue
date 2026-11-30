@@ -49,7 +49,7 @@ const id = useId();
   width: 1.25rem;
   height: 1.25rem;
   border: var(--edge) solid var(--c-edge);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   background: var(--c-well);
   box-shadow: var(--shadow-sunk);
   color: transparent;
@@ -61,7 +61,7 @@ const id = useId();
 
 .check__box :deep(svg) {
   transform: scale(0.4);
-  transition: transform var(--dur-base) var(--ease-snap);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
 .check:hover .check__box {

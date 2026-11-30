@@ -60,6 +60,8 @@
   --wdth-display: 118%;
 
   --fs-xs: 0.75rem;
+  /* The code face runs wide, so it sits a step under the text beside it. */
+  --fs-code: 0.875rem;
   --fs-sm: 0.8125rem;
   --fs-base: 0.9375rem;
   --fs-md: 1.0625rem;
@@ -101,7 +103,6 @@
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-snap: cubic-bezier(0.3, 1.4, 0.5, 1);
   --dur-quick: 130ms;
   --dur-base: 240ms;
   --dur-slow: 520ms;

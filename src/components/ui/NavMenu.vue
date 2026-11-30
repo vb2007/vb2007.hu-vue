@@ -211,8 +211,11 @@ watch(() => route.fullPath, close);
 @media (max-width: 60rem) {
   .menu__key {
     width: 100%;
-    justify-content: space-between;
     min-height: 2.75rem;
+  }
+
+  .menu__chevron {
+    margin-left: auto;
   }
 
   .menu__list,

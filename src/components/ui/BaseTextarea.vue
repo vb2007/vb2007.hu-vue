@@ -102,7 +102,7 @@ const isOverCount = computed(() => !!props.maxCount && model.value.length > prop
 
 .field__input--mono {
   font-family: var(--font-code);
-  font-size: 0.875rem;
+  font-size: var(--fs-code);
 }
 
 .field__input::placeholder {

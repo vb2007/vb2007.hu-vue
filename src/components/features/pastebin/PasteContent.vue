@@ -54,7 +54,7 @@ const lineNumbers = computed(() =>
   margin: 0;
   padding: var(--sp-4);
   font-family: var(--font-code);
-  font-size: 0.875rem;
+  font-size: var(--fs-code);
   line-height: 1.6;
 }
 
@@ -218,7 +218,7 @@ const lineNumbers = computed(() =>
   border-radius: var(--radius-sm);
   background: var(--c-well);
   font-family: var(--font-code);
-  font-size: 0.875rem;
+  font-size: var(--fs-code);
   line-height: 1.6;
 }
 

@@ -153,7 +153,7 @@ defineExpose({ refresh: () => goToPage(1) });
 .paste__preview {
   overflow: hidden;
   font-family: var(--font-code);
-  font-size: 0.875rem;
+  font-size: var(--fs-code);
   font-weight: 500;
   color: var(--c-ink);
   white-space: nowrap;

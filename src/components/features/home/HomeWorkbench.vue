@@ -149,7 +149,7 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
 
 .bench--shorten :deep(.field__input) {
   min-height: 3.25rem;
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 
 .bench--upload :deep(.dropzone) {
