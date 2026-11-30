@@ -214,7 +214,7 @@ svg {
   margin: 0 calc(-1 * var(--sp-4)) var(--sp-4);
   padding: var(--sp-2) var(--sp-4);
   border-bottom: var(--edge) solid var(--c-hairline);
-  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  border-radius: calc(var(--radius-lg) - var(--edge)) calc(var(--radius-lg) - var(--edge)) 0 0;
   background: var(--c-strip);
   font-size: var(--fs-md);
   font-weight: 680;
@@ -232,7 +232,6 @@ svg {
   position: relative;
   overflow: hidden;
   height: 0.625rem;
-  border-radius: 1px;
   background: color-mix(in oklch, var(--c-ink) 14%, var(--c-well));
   mask-image: repeating-linear-gradient(
     90deg,
