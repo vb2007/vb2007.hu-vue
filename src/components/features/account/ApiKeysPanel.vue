@@ -224,8 +224,11 @@ const closeCreate = async () => {
 
 <template>
   <StationBoard v-if="isLoggedIn" title="API keys" as="h1">
+    <!-- How many of the account's keys are taken is the panel's readout. -->
     <template #aside>
-      <BaseButton to="/account" size="sm" variant="secondary">Your account</BaseButton>
+      <p v-if="loaded && !error" class="readout">
+        {{ apiKeys.length }} of {{ Limits.ApiKeys.perAccount }} keys
+      </p>
     </template>
     <div ref="tokenList" class="tokens">
       <ApiKeyTokenPanel
@@ -254,7 +257,7 @@ const closeCreate = async () => {
     >
     <h2 class="list-title">Your keys</h2>
     <StatusMessage v-if="error" tone="error">{{ error }}</StatusMessage>
-    <ul v-if="apiKeys.length" class="api-keys" aria-label="Your API keys">
+    <ul v-if="apiKeys.length" class="api-keys stagger" aria-label="Your API keys">
       <ApiKeyRow
         v-for="apiKey in apiKeys"
         :key="apiKey.id"
@@ -335,16 +338,15 @@ const closeCreate = async () => {
 }
 
 .intro {
+  max-width: 72ch;
   font-size: var(--fs-sm);
   color: var(--c-ink-soft);
 }
 
 /* The account board's section headings. */
 .list-title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  font-size: var(--fs-md);
+  line-height: 1.2;
 }
 
 .api-keys {
@@ -352,6 +354,9 @@ const closeCreate = async () => {
   margin: 0;
   padding: 0;
   list-style: none;
+  border-bottom: var(--edge) solid var(--c-hairline);
+  /* Its rows measure this, to read across when there's room. */
+  container-type: inline-size;
 }
 
 .open {

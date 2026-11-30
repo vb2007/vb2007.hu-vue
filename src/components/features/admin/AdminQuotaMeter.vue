@@ -21,7 +21,7 @@ const share = computed(() =>
       of {{ formatBytes(usage.quotaBytes) }}
     </p>
     <span
-      class="measure__line"
+      class="measure__line segbar"
       role="meter"
       :aria-label="`Storage used by ${user.username}`"
       aria-valuemin="0"
@@ -38,7 +38,7 @@ const share = computed(() =>
 </template>
 
 <style scoped>
-/* Used of quota as a stretch of line: the run ends in a ring where the user is, the rail ends at the quota. */
+/* Used of quota as a segment meter, with the figure above it. */
 .measure {
   display: grid;
   gap: var(--sp-2);
@@ -46,75 +46,41 @@ const share = computed(() =>
 
 .measure__figure {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .measure__used {
   color: var(--c-ink);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .measure__line {
-  position: relative;
+  --segs: 20;
   display: block;
-  height: 3px;
-  margin: 0 0.4375rem;
-  background: var(--c-hairline);
+  height: 0.5rem;
 }
 
 .measure__run {
   position: absolute;
   inset: 0 auto 0 0;
-  /* Short of the terminus, so a nearly full run doesn't swallow it. */
-  width: min(calc(var(--share) * 100%), calc(100% - 0.875rem));
-  background: var(--c-line);
+  width: calc(var(--share) * 100%);
+  background: var(--c-signal);
 }
 
-/* True to scale, except that any use at all shows a few pixels of green. */
+/* True to scale, except that any use at all lights a few pixels. */
 .measure__line--some .measure__run {
-  width: min(max(0.25rem, calc(var(--share) * 100%)), calc(100% - 0.875rem));
+  width: max(0.25rem, calc(var(--share) * 100%));
 }
 
-/* Full: the run reaches the terminus, which turns red. */
+.measure__stop {
+  display: none;
+}
+
+/* Full: every segment lit, in red. */
 .measure--full .measure__run {
   width: 100%;
-}
-
-.measure__run::after,
-.measure__stop {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 0.625rem;
-  height: 0.625rem;
-  border: 3px solid var(--c-line);
-  border-radius: 50%;
-  background: var(--c-panel);
-  transform: translate(50%, -50%);
-}
-
-.measure__run::after {
-  right: 0;
-}
-
-/* The terminus at the quota. */
-.measure__stop {
-  right: 0;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-color: var(--c-ink-soft);
-}
-
-.measure--full .measure__run,
-.measure--full .measure__run::after {
-  background: var(--c-danger);
-  border-color: var(--c-danger);
-}
-
-.measure--full .measure__stop {
-  border-color: var(--c-danger);
   background: var(--c-danger);
 }
 </style>

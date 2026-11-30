@@ -106,6 +106,13 @@ defineExpose({ refresh: () => goToPage(1) });
 
 <template>
   <StationBoard :title="title" :as="as">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="count readout">
+        {{ pagination.total }} {{ pagination.total === 1 ? "upload" : "uploads" }}
+        <template v-if="isNarrowed">found</template>
+      </p>
+    </template>
     <div class="filters">
       <BaseInput
         v-model="query"
@@ -123,11 +130,6 @@ defineExpose({ refresh: () => goToPage(1) });
         @change="setSort"
       />
     </div>
-
-    <p v-if="pagination" class="count">
-      {{ pagination.total }} {{ pagination.total === 1 ? "upload" : "uploads" }}
-      <template v-if="isNarrowed">found</template>
-    </p>
 
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
 
@@ -149,7 +151,7 @@ defineExpose({ refresh: () => goToPage(1) });
       </p>
     </div>
 
-    <ol v-if="uploads.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="uploads.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <UploadRow
         v-for="upload in uploads"
         :key="upload.id"

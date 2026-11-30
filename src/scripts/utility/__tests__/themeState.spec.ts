@@ -68,6 +68,22 @@ describe("themeState", () => {
     expect(rootClasses()).toEqual(["dark-theme"]);
   });
 
+  it("setTheme swaps inside a view transition where the browser has them", async () => {
+    const { setTheme, currentTheme } = await loadThemeState();
+    const startViewTransition = vi.fn((swap: () => void) => swap());
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: startViewTransition
+    });
+
+    setTheme("dark");
+    Reflect.deleteProperty(document, "startViewTransition");
+
+    expect(startViewTransition).toHaveBeenCalledOnce();
+    expect(currentTheme.value).toBe("dark");
+    expect(rootClasses()).toEqual(["dark-theme"]);
+  });
+
   it("re-applies the theme when currentTheme is changed directly", async () => {
     const { currentTheme, isDarkMode } = await loadThemeState();
 

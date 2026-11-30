@@ -118,10 +118,8 @@ const settings = computed(() => {
 
 /* Like the Account Board's section headings. */
 .part__title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-md);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .site__ledgers {
@@ -135,7 +133,7 @@ const settings = computed(() => {
   font-weight: 600;
 }
 
-/* Label left, figure right, on hairline dividers: read down like a timetable. */
+/* Label left, figure right, on hairline dividers: read down like a spec sheet. */
 .ledger {
   display: grid;
   margin: 0;
@@ -164,10 +162,10 @@ const settings = computed(() => {
 
 .ledger dd {
   margin: 0;
-  font-family: var(--font-board);
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: 1.1;
+  font-family: var(--font-code);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.2;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

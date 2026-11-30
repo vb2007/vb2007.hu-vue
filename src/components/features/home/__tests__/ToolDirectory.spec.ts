@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import ToolDirectory from "@/components/features/home/ToolDirectory.vue";
-import StopMarker from "@/components/ui/StopMarker.vue";
 import type { Stop } from "@/constants/stops";
 import { mountWithRouter } from "@/__tests__/helpers/mount";
 
@@ -32,7 +31,6 @@ describe("ToolDirectory", () => {
 
     expect(links.map((link) => link.attributes("href"))).toEqual(["/shorten", "/pastebin"]);
     expect(links[0].text()).toContain("Shorten");
-    expect(links[0].findComponent(StopMarker).props("status")).toBe("open");
   });
 
   it("marks planned stops without linking them", async () => {
@@ -41,7 +39,6 @@ describe("ToolDirectory", () => {
 
     expect(planned.element.tagName).toBe("DIV");
     expect(planned.find(".sign__chip").text()).toBe("Planned");
-    expect(planned.findComponent(StopMarker).props("status")).toBe("planned");
     expect(wrapper.findAll(".sign__chip")).toHaveLength(1);
   });
 });

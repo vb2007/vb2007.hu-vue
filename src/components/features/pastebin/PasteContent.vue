@@ -42,7 +42,7 @@ const lineNumbers = computed(() =>
   overflow: auto;
   border: var(--edge) solid var(--c-edge);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
 }
 
 .sheet--numbered {
@@ -54,7 +54,7 @@ const lineNumbers = computed(() =>
   margin: 0;
   padding: var(--sp-4);
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: var(--fs-code);
   line-height: 1.6;
 }
 
@@ -63,7 +63,7 @@ const lineNumbers = computed(() =>
   left: 0;
   padding-right: var(--sp-3);
   border-right: var(--edge) solid var(--c-hairline);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
   color: var(--c-ink-soft);
   text-align: right;
   user-select: none;
@@ -83,11 +83,11 @@ const lineNumbers = computed(() =>
 }
 
 .sheet__content:focus-visible {
-  outline: 3px solid var(--c-line);
+  outline: 2px solid var(--c-signal);
   outline-offset: -3px;
 }
 
-/* Rendered Markdown: a page of the author's own, on enamel inside the board. */
+/* Rendered Markdown: a page of the author's own, on a panel inside the unit. */
 .prose {
   padding: var(--sp-5);
   border: var(--edge) solid var(--c-edge);
@@ -123,10 +123,8 @@ const lineNumbers = computed(() =>
 /* The author's headings, in the board face but in their own case: it's their text, not signage. */
 .prose :deep(:is(h1, h2, h3, h4, h5, h6)) {
   margin: var(--sp-6) 0 var(--sp-3);
-  font-family: var(--font-board);
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.1;
-  letter-spacing: 0.005em;
   text-transform: none;
   text-wrap: balance;
 }
@@ -144,41 +142,28 @@ const lineNumbers = computed(() =>
 }
 
 .prose :deep(a) {
-  color: var(--c-action);
+  color: var(--c-green);
   font-weight: 600;
-  text-decoration-color: var(--c-line);
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--c-signal);
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.18em;
 }
 
 .prose :deep(a:hover) {
-  text-decoration-thickness: 3px;
+  text-decoration-thickness: 2px;
 }
 
 .prose :deep(a:focus-visible) {
-  outline: 3px solid var(--c-line);
-  outline-offset: 3px;
+  outline: 2px solid var(--c-signal);
+  outline-offset: 2px;
 }
 
-/* Bullets are stops: small route-green rings. */
 .prose :deep(ul) {
   padding-left: var(--sp-5);
-  list-style: none;
 }
 
-.prose :deep(ul > li) {
-  position: relative;
-}
-
-.prose :deep(ul > li::before) {
-  content: "";
-  position: absolute;
-  left: calc(-1 * var(--sp-5) + 0.15rem);
-  top: 0.5em;
-  width: 0.6rem;
-  height: 0.6rem;
-  border: 2px solid var(--c-line);
-  border-radius: 50%;
+.prose :deep(ul > li::marker) {
+  color: var(--c-ink-soft);
 }
 
 .prose :deep(ol) {
@@ -186,8 +171,7 @@ const lineNumbers = computed(() =>
 }
 
 .prose :deep(ol > li::marker) {
-  font-family: var(--font-board);
-  font-weight: 700;
+  font-weight: 650;
   color: var(--c-ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -201,34 +185,11 @@ const lineNumbers = computed(() =>
   margin-bottom: 0;
 }
 
-/* A quote is a stretch of line leaving a stop. */
+/* A quote stands in from the text, behind a hairline. */
 .prose :deep(blockquote) {
-  position: relative;
-  padding-left: var(--sp-5);
+  padding-left: var(--sp-4);
+  border-left: var(--edge) solid var(--c-edge);
   color: var(--c-ink-soft);
-}
-
-.prose :deep(blockquote::before) {
-  content: "";
-  position: absolute;
-  left: 0.3rem;
-  top: 0.7rem;
-  bottom: 0.2rem;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--c-line);
-}
-
-.prose :deep(blockquote::after) {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.15rem;
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 3px solid var(--c-line);
-  border-radius: 50%;
-  background: var(--c-panel);
 }
 
 .prose :deep(blockquote > :last-child) {
@@ -236,17 +197,16 @@ const lineNumbers = computed(() =>
 }
 
 .prose :deep(hr) {
-  height: 3px;
+  height: 1px;
   border: 0;
-  border-radius: 999px;
-  background: var(--c-line);
+  background: var(--c-edge);
 }
 
 .prose :deep(:not(pre) > code) {
   padding: 0.1em 0.35em;
   border: 1px solid var(--c-hairline);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
   font-family: var(--font-code);
   font-size: 0.88em;
 }
@@ -256,9 +216,9 @@ const lineNumbers = computed(() =>
   overflow-x: auto;
   border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: var(--fs-code);
   line-height: 1.6;
 }
 
@@ -280,10 +240,8 @@ const lineNumbers = computed(() =>
 
 .prose :deep(th) {
   border-bottom-color: var(--c-edge);
-  font-family: var(--font-board);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-sm);
+  font-weight: 650;
 }
 
 .prose :deep(img) {
@@ -300,7 +258,7 @@ const lineNumbers = computed(() =>
   font: inherit;
 }
 
-/* Syntax colours, one line colour per kind of token (tokens.css). */
+/* Syntax colours, one hue per kind of token (tokens.css). */
 .sheet :deep(.hljs),
 .prose :deep(pre code) {
   color: var(--c-ink);

@@ -37,43 +37,17 @@ const { copied, failed, copy } = useClipboard();
 </template>
 
 <style scoped>
+/* The result: a strip of label tape, printed out of the panel. */
 .slip {
-  --notch: 0.75rem;
-
   position: relative;
   display: grid;
-  gap: var(--sp-3);
-  padding: var(--sp-5);
-  border: var(--edge) dashed var(--c-edge);
-  border-radius: var(--radius-md);
-  background: var(--c-field);
-  animation: print 720ms var(--ease-out) both;
-}
-
-/* Perforation notches on both sides, like a torn ticket */
-.slip::before,
-.slip::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: var(--notch);
-  height: calc(var(--notch) * 2);
-  background: var(--c-panel);
+  gap: var(--sp-2);
+  padding: var(--sp-4);
   border: var(--edge) solid var(--c-edge);
-}
-
-.slip::before {
-  left: calc(var(--edge) * -1);
-  transform: translateY(-50%);
-  border-radius: 0 var(--notch) var(--notch) 0;
-  border-left: 0;
-}
-
-.slip::after {
-  right: calc(var(--edge) * -1);
-  transform: translateY(-50%);
-  border-radius: var(--notch) 0 0 var(--notch);
-  border-right: 0;
+  border-radius: var(--radius-md);
+  background: var(--c-well);
+  box-shadow: var(--shadow-sunk);
+  animation: print 520ms var(--ease-out) both;
 }
 
 .slip__caption,
@@ -85,11 +59,11 @@ const { copied, failed, copy } = useClipboard();
 
 .slip__link {
   font-family: var(--font-code);
-  font-size: clamp(0.9rem, 0.8rem + 0.9vw, 1.0625rem);
-  font-weight: 500;
+  font-size: clamp(0.9375rem, 0.85rem + 0.6vw, 1.125rem);
+  font-weight: 600;
   color: var(--c-ink);
   overflow-wrap: anywhere;
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .slip__actions {
@@ -102,12 +76,12 @@ const { copied, failed, copy } = useClipboard();
 
 @keyframes print {
   from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-1.25rem);
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.4;
   }
   to {
-    clip-path: inset(-1rem -1rem -1rem -1rem);
-    transform: none;
+    clip-path: inset(-1rem);
+    opacity: 1;
   }
 }
 </style>

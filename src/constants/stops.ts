@@ -16,9 +16,9 @@ export interface Line {
 }
 
 /**
- * The site's tools as a metro line. Open stops are routes that exist today,
+ * The site's tools, in the order the navbar lists them. Open stops are routes that exist today,
  * planned stops are tools that have not been built yet.
- * Add a new tool by appending a stop here; the navbar strip, the home tools directory and the footer follow.
+ * Add a new tool by appending a stop here; the navbar, the tools directory and the footer follow.
  */
 const TOOL_STOPS = [
   {
@@ -53,6 +53,20 @@ const TOOL_STOPS = [
 
 /** A tool's stop id, e.g. for titling its route with the stop's label. */
 export type ToolId = (typeof TOOL_STOPS)[number]["id"];
+
+/**
+ * Ways to use the tools from other programs, as a group of their own in the navbar. Each sets up
+ * something outside the site, so a new one (another uploader, a CLI) is one more entry here.
+ */
+export const INTEGRATIONS: Stop[] = [
+  {
+    id: "sharex",
+    label: "ShareX",
+    to: "/account/sharex",
+    status: "open",
+    blurb: "Send screenshots, files, text and links straight from ShareX."
+  }
+];
 
 export const TOOLS_LINE: Line = {
   id: "tools",

@@ -131,12 +131,7 @@ const onTurnedOnElsewhere = () => {
     @turned-on-elsewhere="onTurnedOnElsewhere"
   />
   <div v-else class="keys">
-    <BaseButton
-      ref="setupKey"
-      size="sm"
-      :variant="mfa.totp ? 'secondary' : 'primary'"
-      @click="open('setup')"
-    >
+    <BaseButton ref="setupKey" size="sm" variant="secondary" @click="open('setup')">
       <template v-if="mfa.totp">Move to a new app</template>
       <template v-else>Set up<span class="visually-hidden"> authenticator app</span></template>
     </BaseButton>
@@ -151,6 +146,5 @@ const onTurnedOnElsewhere = () => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
 }
 </style>

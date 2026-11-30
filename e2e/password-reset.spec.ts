@@ -1,3 +1,4 @@
+import { openAccountMenu } from "./browser";
 import type { Page } from "@playwright/test";
 import {
   callApi,
@@ -264,7 +265,7 @@ test("resetting the password logs out a user who was logged in", async ({
   api.loggedInAs("me@example.com", "me");
   await page.goto("/reset-password");
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("link", { name: "me@example.com" })).toBeVisible();
+  await expect(page.getByTitle("me@example.com")).toBeVisible();
   if (isMobile) await page.keyboard.press("Escape");
 
   await page.getByLabel("E-mail").fill("me@example.com");
@@ -276,7 +277,7 @@ test("resetting the password logs out a user who was logged in", async ({
   await expect(page).toHaveURL("/login");
   await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("link", { name: "me@example.com" })).toHaveCount(0);
+  await expect(page.getByTitle("me@example.com")).toHaveCount(0);
 });
 
 test("an account that logged in and out again still gets a code", async ({
@@ -290,9 +291,9 @@ test("an account that logged in and out again still gets a code", async ({
   await page.getByLabel("Password", { exact: true }).fill(MOCK_PASSWORD);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByRole("main")).toContainText("Login successful!");
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("link", { name: MOCK_EMAIL })).toHaveCount(0);
+  await expect(page.getByTitle(MOCK_EMAIL)).toHaveCount(0);
 
   await page.goto("/reset-password");
   await page.getByLabel("E-mail").fill(MOCK_EMAIL);
@@ -594,7 +595,7 @@ test.describe("the mailed link", () => {
     const token = api.mailsResetLink();
     await page.goto(`/reset-password#token=${token}`);
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("link", { name: "me@example.com" })).toBeVisible();
+    await expect(page.getByTitle("me@example.com")).toBeVisible();
     if (isMobile) await page.keyboard.press("Escape");
 
     await page.getByLabel("New password").fill("a new password");
@@ -603,7 +604,7 @@ test.describe("the mailed link", () => {
     await expect(page).toHaveURL("/login");
     await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("link", { name: "me@example.com" })).toHaveCount(0);
+    await expect(page.getByTitle("me@example.com")).toHaveCount(0);
   });
 
   test("resetting with the link logs out a user who just registered", async ({
@@ -627,7 +628,7 @@ test.describe("the mailed link", () => {
     const token = api.mailsResetLink();
     await page.goto(`/reset-password#token=${token}`);
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("link", { name: "new@example.com" })).toBeVisible();
+    await expect(page.getByTitle("new@example.com")).toBeVisible();
     if (isMobile) await page.keyboard.press("Escape");
 
     await page.getByLabel("New password").fill("a new password");
@@ -636,7 +637,7 @@ test.describe("the mailed link", () => {
     await expect(page).toHaveURL("/login");
     await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("link", { name: "new@example.com" })).toHaveCount(0);
+    await expect(page.getByTitle("new@example.com")).toHaveCount(0);
   });
 
   test("a link mailed while logged out logs out the login it belongs to", async ({
@@ -657,7 +658,7 @@ test.describe("the mailed link", () => {
 
     await page.goto(`/reset-password#token=${token}`);
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("link", { name: "me@example.com" })).toBeVisible();
+    await expect(page.getByTitle("me@example.com")).toBeVisible();
     if (isMobile) await page.keyboard.press("Escape");
     await page.getByLabel("New password").fill("a new password");
     await page.getByRole("button", { name: "Reset password" }).click();
@@ -665,7 +666,7 @@ test.describe("the mailed link", () => {
     await expect(page).toHaveURL("/login");
     await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("link", { name: "me@example.com" })).toHaveCount(0);
+    await expect(page.getByTitle("me@example.com")).toHaveCount(0);
   });
 
   test("resetting another account's password with a link keeps the user logged in", async ({
@@ -941,7 +942,7 @@ test("a reset after the user logged out still drops the change they started", as
   await page.getByLabel("Current password").fill(MOCK_PASSWORD);
   await page.getByRole("button", { name: "Send code" }).click();
   await expect(page.getByText(WAITING)).toBeVisible();
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
   // The change stays in the double while nobody is logged in: wait until the logout has landed, so the reset
   // can't drop it as the logged-in account's.

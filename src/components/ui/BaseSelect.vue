@@ -30,7 +30,7 @@ const id = useId();
 .field__label {
   font-weight: 600;
   font-size: var(--fs-sm);
-  letter-spacing: 0.02em;
+  color: var(--c-ink-soft);
 }
 
 .field__control {
@@ -42,16 +42,20 @@ const id = useId();
 .field__control svg {
   position: absolute;
   right: var(--sp-3);
+  color: var(--c-ink-soft);
   pointer-events: none;
 }
 
 .field__select {
   width: 100%;
-  min-height: 2.875rem;
-  padding: 0 calc(var(--sp-4) + 1.5rem) 0 var(--sp-4);
+  min-height: 2.5rem;
+  padding: 0 calc(var(--sp-3) + 1.5rem) 0 var(--sp-3);
   border: var(--edge) solid var(--c-edge);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  background: var(--c-panel);
+  box-shadow:
+    inset 0 1px 0 var(--c-highlight),
+    0 2px 0 var(--c-hairline);
   color: var(--c-ink);
   appearance: none;
   cursor: pointer;
@@ -62,17 +66,17 @@ const id = useId();
 }
 
 .field--sm .field__select {
-  min-height: 2.375rem;
+  min-height: 2rem;
+  font-size: var(--fs-sm);
 }
 
 .field__select:hover {
-  background: var(--c-panel);
+  border-color: var(--c-ink-soft);
 }
 
 .field__select:focus {
   outline: none;
-  background: var(--c-panel);
-  border-color: var(--c-action);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--c-line) 45%, transparent);
+  border-color: var(--c-green);
+  box-shadow: var(--ring);
 }
 </style>

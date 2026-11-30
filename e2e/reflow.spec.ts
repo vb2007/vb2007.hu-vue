@@ -183,11 +183,17 @@ test("the GitHub key's icon stays beside its label, wrapped or not", async ({ pa
       };
     });
 
-  // One line from 330 px; at 320 the icon leads the first line, rather than waiting at the edge.
-  await page.setViewportSize({ width: 330, height: 800 });
-  await expect.poll(layout).toEqual({ besideFirstLine: true, lines: 1 });
+  // One line down to 320 px; with a font large enough to wrap it, the icon leads the first line,
+  // rather than waiting at the edge.
   await page.setViewportSize({ width: 320, height: 800 });
-  await expect.poll(layout).toEqual({ besideFirstLine: true, lines: 2 });
+  await expect.poll(layout).toEqual({ besideFirstLine: true, lines: 1 });
+  await browserFontSize(page, 32);
+  await expect
+    .poll(async () => {
+      const { besideFirstLine, lines } = await layout();
+      return besideFirstLine && lines > 1;
+    })
+    .toBe(true);
 });
 
 test("the uploads filter keeps to its own column, clear of the Sort select", async ({
@@ -273,13 +279,8 @@ for (const [name, width] of [
   }) => {
     await browserFontSize(page, 32);
     await page.setViewportSize({ width, height: 900 });
-    // At 320 px the navbar alone is wider than the window with this font, on every page, so there
-    // only the main content is checked.
-    const fits = async () => {
-      if (width > 320) return expectReflow(page);
-      await page.locator("html").evaluate((html) => html.ownerDocument.fonts.ready);
-      await expect.poll(() => cutOff(page)).toEqual([]);
-    };
+    // The navbar fits too, even at 320 px: its name gives way before the bar outgrows the window.
+    const fits = () => expectReflow(page);
     api.hasMfaEmail();
     api.hasMfaTotp();
     await page.goto("/login");
@@ -295,9 +296,9 @@ for (const [name, width] of [
     await page.goto("/account");
     await expect(page.getByRole("button", { name: "Set up authenticator app" })).toBeVisible();
     await fits();
-    // Icons grow with the text: the rows' 26 px marks are 52 px at a 32 px font size.
+    // Icons grow with the text: the rows' 20 px marks are 40 px at a 32 px font size.
     const mark = page.getByRole("region", { name: "Two-step login" }).locator(".login__mark svg");
-    expect(await mark.first().boundingBox()).toMatchObject({ width: 52, height: 52 });
+    expect(await mark.first().boundingBox()).toMatchObject({ width: 40, height: 40 });
 
     await page.getByRole("button", { name: "Set up authenticator app" }).click();
     await page.getByLabel("Password").fill(MOCK_PASSWORD);
@@ -379,7 +380,7 @@ for (const [name, fontSize, width] of [
     api.loggedInAs(MOCK_EMAIL, "e2e");
     await page.goto("/account");
     await expectReflow(page);
-    await page.getByRole("link", { name: "Set up ShareX" }).click();
+    await page.goto("/account/sharex");
     await page.getByRole("button", { name: "Set up ShareX" }).click();
     await expect(page.getByLabel("Password")).toBeFocused();
     await expectReflow(page);

@@ -212,6 +212,10 @@ onMounted(focusFirst);
         <StatusMessage v-if="prefill?.leftOut" :id="leftOutId" tone="info">{{
           prefill.leftOut
         }}</StatusMessage>
+        <!-- The columns' names, once; each box keeps its own for screen readers. -->
+        <div class="key-form__heads" aria-hidden="true">
+          <span>Area</span><span>Read</span><span>Write</span>
+        </div>
         <div
           v-for="area in areas"
           :key="area.label"
@@ -303,8 +307,13 @@ onMounted(focusFirst);
 .key-form {
   justify-self: stretch;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
-  margin-top: var(--sp-2);
+  padding: var(--sp-4);
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-md);
+  background: var(--c-strip);
+  animation: open var(--dur-base) var(--ease-out);
 }
 
 .key-form__scopes {
@@ -321,7 +330,7 @@ onMounted(focusFirst);
   margin-bottom: var(--sp-1);
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--c-ink-soft);
 }
 
 .key-form__note {
@@ -329,15 +338,17 @@ onMounted(focusFirst);
   color: var(--c-ink-soft);
 }
 
-/* One area a line: its name, then Read and Write in columns that line up; a name too long for
-   what's left at 320 px wraps within its own cell, never pushing Write under it. */
+/* A port matrix. One area a line: its name, then Read and Write in columns that line up; a name too
+   long for what's left at 320 px wraps within its own cell, never pushing Write under it. */
 .key-form__area {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) 3rem 3rem;
   align-items: center;
-  gap: var(--sp-2) var(--sp-4);
-  padding: var(--sp-2) 0;
-  border-bottom: var(--edge) solid var(--c-hairline);
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--edge) solid var(--c-hairline);
+  border-bottom: 0;
+  background: var(--c-panel);
 }
 
 .key-form__area-name {
@@ -351,8 +362,10 @@ onMounted(focusFirst);
   display: grid;
   justify-items: start;
   gap: var(--sp-2);
-  padding: var(--sp-2) 0;
-  border-bottom: var(--edge) solid var(--c-hairline);
+  padding: var(--sp-3);
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--c-panel);
 }
 
 .key-form__apps :deep(.check__label) {
@@ -381,5 +394,91 @@ onMounted(focusFirst);
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+.key-form__heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem 3rem;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--edge) solid var(--c-hairline);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--c-well);
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-ink-soft);
+}
+
+.key-form__heads > :not(:first-child) {
+  text-align: center;
+}
+
+.key-form__heads + .key-form__area {
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+/* A port: the column says which, so the box's own name is only read out. Lit, it's a dark socket
+   with its LED on. */
+.key-form__area :deep(.check) {
+  justify-content: center;
+}
+
+.key-form__area :deep(.check__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.key-form__area :deep(.check__input:checked + .check__box) {
+  background: var(--c-key);
+  border-color: var(--c-key);
+}
+
+.key-form__area :deep(.check__box svg) {
+  display: none;
+}
+
+.key-form__area :deep(.check__box)::after {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color var(--dur-quick) ease;
+}
+
+.key-form__area :deep(.check__input:checked + .check__box)::after {
+  background: var(--c-led);
+}
+
+.key-form__area:last-of-type {
+  border-bottom: var(--edge) solid var(--c-hairline);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.key-form__area + .key-form__area {
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+/* With room, a new key's details sit beside its scopes rather than above them. */
+@media (min-width: 60rem) {
+  .key-form:has(.key-form__scopes) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: var(--sp-6);
+    align-items: start;
+  }
+
+  .key-form:has(.key-form__scopes) > * {
+    grid-column: 1;
+  }
+
+  .key-form:has(.key-form__scopes) > .key-form__scopes {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
 }
 </style>

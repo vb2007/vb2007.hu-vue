@@ -80,7 +80,7 @@ const remove = async () => {
 
 <template>
   <li class="api-key">
-    <span class="api-key__mark"><AppIcon name="key" :size="22" /></span>
+    <span class="api-key__mark"><AppIcon name="key" :size="20" /></span>
     <div class="api-key__main">
       <div class="api-key__head">
         <h3 class="api-key__name">{{ apiKey.name }}</h3>
@@ -136,30 +136,24 @@ const remove = async () => {
 .api-key {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-4);
-  padding: var(--sp-3) 0;
-  border-bottom: var(--edge) solid var(--c-hairline);
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  border-top: var(--edge) solid var(--c-hairline);
 }
 
-/* The passkey rows' tile. */
 .api-key__mark {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: var(--edge) solid var(--c-edge);
-  border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
-  color: var(--c-action);
+  margin-top: 0.125rem;
+  color: var(--c-ink-soft);
 }
 
 .api-key__main {
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 
 .api-key__head {
@@ -171,15 +165,21 @@ const remove = async () => {
 
 /* A name the user chose: kept as typed, like a passkey's. */
 .api-key__name {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: var(--fs-base);
+  font-stretch: 100%;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 
 .api-key__hint {
+  padding: 0 var(--sp-2);
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--c-well);
   font-family: var(--font-code);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   color: var(--c-ink-soft);
 }
 
@@ -196,11 +196,12 @@ const remove = async () => {
 .api-key__scope {
   padding: 0 var(--sp-2);
   border: var(--edge) solid var(--c-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  border-radius: var(--radius-xs);
+  background: var(--c-well);
   font-family: var(--font-code);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.7;
   /* An app's scope can be as long as the row is wide at 320 px. */
   overflow-wrap: anywhere;
 }
@@ -219,6 +220,34 @@ const remove = async () => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
+}
+/* A wide list reads across: the key and its token's end, what it may do, then its keys. */
+@container (min-width: 40rem) {
+  .api-key__main {
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.5fr) auto;
+    column-gap: var(--sp-5);
+  }
+
+  .api-key__main > * {
+    grid-column: 1 / -1;
+  }
+
+  .api-key__main > .api-key__head,
+  .api-key__main > .api-key__hint {
+    grid-column: 1;
+  }
+
+  .api-key__main > .api-key__scopes {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  .api-key__main > .api-key__keys {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: start;
+    justify-self: end;
+  }
 }
 </style>

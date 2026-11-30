@@ -151,18 +151,18 @@ const usage = computed(() => props.user.uploads);
   text-overflow: ellipsis;
   text-decoration: underline;
   text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.2em;
   transition: text-decoration-color var(--dur-quick) ease;
 }
 
 .row__name:hover .row__name-text {
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .row__name:focus-visible {
-  outline: 3px solid var(--c-line);
-  outline-offset: 3px;
+  outline: 2px solid var(--c-signal);
+  outline-offset: 2px;
 }
 
 .row__chevron {
@@ -181,7 +181,7 @@ const usage = computed(() => props.user.uploads);
   font-variant-numeric: tabular-nums;
 }
 
-/* A text link in Signal Forest on a hairline underline that turns route green on hover. */
+/* A green text link on a hairline underline that lights up on hover. */
 .row__tags {
   grid-area: tags;
   justify-content: flex-end;
@@ -204,9 +204,9 @@ const usage = computed(() => props.user.uploads);
   display: grid;
   gap: var(--sp-4);
   padding: var(--sp-4);
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-md);
-  background: var(--c-panel-sunk);
+  background: var(--c-strip);
   animation: open var(--dur-base) var(--ease-out);
 }
 
@@ -254,13 +254,6 @@ const usage = computed(() => props.user.uploads);
   .details {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-  }
-}
-
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
   }
 }
 </style>

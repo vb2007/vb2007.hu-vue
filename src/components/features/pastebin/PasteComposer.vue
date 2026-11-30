@@ -103,7 +103,37 @@ watch(createdPaste, (paste) => {
 .form,
 .gate {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
+}
+
+/* The form measures itself: with room, the language and the key share the line under the text. */
+.form {
+  container-type: inline-size;
+}
+
+@container (min-width: 36rem) {
+  .form > :deep(.field:has(select)) {
+    grid-column: 1;
+    max-width: 18rem;
+  }
+
+  .form > :deep(.btn) {
+    grid-column: 2;
+    align-self: end;
+    width: auto;
+  }
+}
+
+@media (min-width: 40rem) {
+  .form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .form > :deep(*) {
+    grid-column: 1 / -1;
+  }
 }
 
 .gate__actions {

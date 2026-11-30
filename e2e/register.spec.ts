@@ -1,3 +1,4 @@
+import { openAccountMenu } from "./browser";
 import type { Page } from "@playwright/test";
 import {
   callApi,
@@ -453,7 +454,7 @@ test("a username taken meanwhile keeps the code, which finishes with another nam
 
   await expect(page.getByText("Registration successful!")).toBeVisible();
   await page.goto("/account");
-  await expect(page.getByText("newbie2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("newbie2", { exact: true })).toBeVisible();
 });
 
 test("an address that already has an account is only refused at the code", async ({
@@ -576,7 +577,7 @@ test("logging out after registering leaves an empty form", async ({ page, isMobi
   await page.getByRole("button", { name: "Confirm code" }).click();
   await expect(page.getByText("Registration successful!")).toBeVisible();
 
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
 
   await expect(page.getByLabel("E-mail")).toHaveValue("");

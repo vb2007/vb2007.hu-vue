@@ -684,7 +684,7 @@ watch(isLoggedIn, (newVal) => {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--c-action);
+  color: var(--c-green);
   text-decoration: underline;
   text-decoration-thickness: 0.09em;
   text-underline-offset: 0.18em;
