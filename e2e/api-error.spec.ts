@@ -13,7 +13,7 @@ test("the API's unknown-route redirect names the address with a way home", async
 
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome home" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Tool" })).toBeVisible();
 });
 
 test("the API error page has its own title and stays out of search results", async ({ page }) => {

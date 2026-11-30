@@ -58,6 +58,13 @@ onMounted(() => {
 
 <template>
   <StationBoard title="Users" :as="as">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="count readout">
+        {{ pagination.total }} {{ pagination.total === 1 ? "user" : "users" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <StatusMessage v-if="notice" ref="noticeMessage" class="notice" tone="success" tabindex="-1">{{
       notice
     }}</StatusMessage>
@@ -77,11 +84,6 @@ onMounted(() => {
       />
     </div>
 
-    <p v-if="pagination" class="count">
-      {{ pagination.total }} {{ pagination.total === 1 ? "user" : "users" }}
-      <template v-if="isSearching">found</template>
-    </p>
-
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
 
     <p v-if="isLoading && !pagination" class="note">Loading the users…</p>
@@ -93,7 +95,7 @@ onMounted(() => {
       <p v-else class="note">No accounts yet.</p>
     </div>
 
-    <ol v-if="users.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="users.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <AdminUserRow
         v-for="user in users"
         :key="user.id"

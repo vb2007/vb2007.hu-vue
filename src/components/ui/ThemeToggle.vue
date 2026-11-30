@@ -25,13 +25,13 @@ const toggleTheme = () => {
   display: grid;
   place-items: start center;
   flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: 0;
-  border: var(--edge) solid var(--c-edge);
-  border-radius: 50%;
-  background: var(--c-panel);
-  color: var(--c-ink);
+  border: var(--edge) solid var(--c-chrome-edge);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--c-on-chrome);
   overflow: hidden;
   cursor: pointer;
   transition:
@@ -40,23 +40,26 @@ const toggleTheme = () => {
 }
 
 .toggle:hover {
-  background: var(--c-field-deep);
-  transform: translateY(-1px);
+  background: var(--c-chrome-raised);
 }
 
 .toggle:active {
-  transform: translateY(1px) scale(0.96);
+  transform: translateY(1px);
+}
+
+.toggle:focus-visible {
+  outline-color: var(--c-led);
 }
 
 /* Two icons stacked in a column; the theme slides the right one into the window. */
 .toggle__icon {
   display: grid;
   gap: 1.5rem;
-  transform: translateY(0.5625rem);
-  transition: transform var(--dur-base) var(--ease-out);
+  transform: translateY(0.4375rem);
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 
 .toggle__icon--dark {
-  transform: translateY(-2.3125rem);
+  transform: translateY(-2.1875rem);
 }
 </style>

@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import AppNavbar from "@/components/layout/AppNavbar.vue";
-import RouteStrip from "@/components/ui/RouteStrip.vue";
+import NavMenu from "@/components/ui/NavMenu.vue";
 import {
   isLoggedIn,
   isSessionChecked,
   isSuperuser,
-  userEmail
+  userEmail,
+  username
 } from "@/scripts/authentication/authState";
 import { logout, restoreSession } from "@/scripts/authentication/user";
 import { mountWithRouter } from "@/__tests__/helpers/mount";
@@ -18,12 +19,16 @@ vi.mock("@/scripts/authentication/user", async (importOriginal) => ({
 }));
 
 const mountNavbar = () => mountWithRouter(AppNavbar, { attachTo: document.body });
+type Navbar = Awaited<ReturnType<typeof mountNavbar>>["wrapper"];
 
-const toggle = (wrapper: Awaited<ReturnType<typeof mountNavbar>>["wrapper"]) =>
-  wrapper.find(".bar__toggle");
+const toggle = (wrapper: Navbar) => wrapper.find(".bar__toggle");
 
-const isOpen = (wrapper: Awaited<ReturnType<typeof mountNavbar>>["wrapper"]) =>
+const isOpen = (wrapper: Navbar) =>
   wrapper.find("#site-menu").classes().includes("bar__menu--open");
+
+/** A group's key in the bar, by the name it's read out with. */
+const menuOf = (wrapper: Navbar, label: string) =>
+  wrapper.findAllComponents(NavMenu).find((menu) => menu.props("label") === label)!;
 
 describe("AppNavbar", () => {
   beforeEach(() => {
@@ -39,6 +44,45 @@ describe("AppNavbar", () => {
     wrapper.unmount();
   });
 
+  it("keeps every tool one click away, the name leading home", async () => {
+    const { wrapper } = await mountNavbar();
+
+    expect(wrapper.find(".bar__brand").attributes("href")).toBe("/");
+    expect(
+      wrapper.findAll(".bar__tools > a").map((link) => [link.attributes("href"), link.text()])
+    ).toEqual([
+      ["/shorten", "Shorten"],
+      ["/pastebin", "Paste"],
+      ["/upload", "Upload"]
+    ]);
+    wrapper.unmount();
+  });
+
+  it("lights the tool whose page is open", async () => {
+    const { wrapper, router } = await mountNavbar();
+    await router.push("/pastebin");
+    await flushPromises();
+
+    const current = wrapper.findAll('.bar__tools > a[aria-current="page"]');
+    expect(current.map((link) => link.text())).toEqual(["Paste"]);
+    wrapper.unmount();
+  });
+
+  it("groups the integrations under their own key, lit on their pages", async () => {
+    const { wrapper, router } = await mountNavbar();
+    const integrations = menuOf(wrapper, "Integrations");
+
+    expect(integrations.props("current")).toBe(false);
+    const sharex = integrations.find('a[href="/account/sharex"]');
+    expect(sharex.text()).toContain("ShareX");
+    expect(sharex.find("small").text()).not.toBe("");
+
+    await router.push("/account/sharex");
+    await flushPromises();
+    expect(integrations.props("current")).toBe(true);
+    wrapper.unmount();
+  });
+
   it("offers log in and register once the visitor is known to be logged out", async () => {
     isSessionChecked.value = true;
     const { wrapper } = await mountNavbar();
@@ -48,16 +92,42 @@ describe("AppNavbar", () => {
     wrapper.unmount();
   });
 
-  it("shows the user's email as the way to their account, and logs out", async () => {
+  it("puts the account's pages and Log out under the user's name", async () => {
+    isLoggedIn.value = true;
+    username.value = "me";
+    userEmail.value = "me@example.com";
+    const { wrapper, router } = await mountNavbar();
+    const account = menuOf(wrapper, "Account");
+
+    expect(account.find("button").text()).toBe("Account: me");
+    expect(wrapper.find(".bar__user").attributes("title")).toBe("me@example.com");
+    expect(account.findAll("a").map((link) => link.attributes("href"))).toEqual([
+      "/account",
+      "/account/api-keys"
+    ]);
+    expect(account.props("current")).toBe(false);
+
+    await router.push("/account/api-keys");
+    await flushPromises();
+    expect(account.props("current")).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("names the account by its address while it has no username", async () => {
     isLoggedIn.value = true;
     userEmail.value = "me@example.com";
     const { wrapper } = await mountNavbar();
+
     expect(wrapper.find(".bar__user").text()).toBe("me@example.com");
-    expect(wrapper.find(".bar__user").attributes("href")).toBe("/account");
-    expect(wrapper.find(".bar__user").attributes("title")).toBe("me@example.com");
+    wrapper.unmount();
+  });
+
+  it("logs out from the account's group, and closes the menu", async () => {
+    isLoggedIn.value = true;
+    const { wrapper } = await mountNavbar();
 
     await toggle(wrapper).trigger("click");
-    await wrapper.find(".bar__account button").trigger("click");
+    await menuOf(wrapper, "Account").find(".menu__list button").trigger("click");
     await flushPromises();
 
     expect(logout).toHaveBeenCalledOnce();
@@ -92,15 +162,6 @@ describe("AppNavbar", () => {
     await flushPromises();
 
     expect(wrapper.find(".bar__admin").attributes("aria-current")).toBe(current);
-    wrapper.unmount();
-  });
-
-  it("hides the email slot when the email is unknown", async () => {
-    isLoggedIn.value = true;
-    const { wrapper } = await mountNavbar();
-
-    expect(wrapper.find(".bar__user").exists()).toBe(false);
-    expect(wrapper.find(".bar__account button").text()).toBe("Log out");
     wrapper.unmount();
   });
 
@@ -139,17 +200,6 @@ describe("AppNavbar", () => {
     await toggle(wrapper).trigger("click");
 
     await router.push("/login");
-    await flushPromises();
-
-    expect(isOpen(wrapper)).toBe(false);
-    wrapper.unmount();
-  });
-
-  it("closes the menu when a stop in the vertical strip is chosen", async () => {
-    const { wrapper } = await mountNavbar();
-    await toggle(wrapper).trigger("click");
-
-    wrapper.findAllComponents(RouteStrip)[1].vm.$emit("navigate");
     await flushPromises();
 
     expect(isOpen(wrapper)).toBe(false);

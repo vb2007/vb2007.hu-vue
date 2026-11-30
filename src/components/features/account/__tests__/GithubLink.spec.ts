@@ -62,7 +62,7 @@ describe("GithubLink", () => {
     it("asks for the password in place before anything is sent", async () => {
       const { wrapper } = await mountKey();
       expect(opener(wrapper).text()).toBe("Link GitHub");
-      expect(opener(wrapper).classes()).toContain("btn--primary");
+      expect(opener(wrapper).classes()).toContain("btn--secondary");
       expect(wrapper.find("a").exists()).toBe(false);
 
       await open(wrapper);

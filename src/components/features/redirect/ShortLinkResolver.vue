@@ -106,11 +106,11 @@ watch(
 
 .target {
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: var(--fs-code);
   font-weight: 500;
   color: var(--c-ink);
   overflow-wrap: anywhere;
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .byline {
@@ -136,9 +136,8 @@ watch(
 
 .host {
   display: block;
-  font-family: var(--font-board);
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }

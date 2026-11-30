@@ -163,11 +163,8 @@ const summary = computed(() => {
 }
 
 .queue__title {
-  font-family: var(--font-board);
-  font-size: var(--fs-md);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--fs-base);
+  font-weight: 650;
 }
 
 .queue__list {
@@ -230,7 +227,7 @@ const summary = computed(() => {
 }
 
 .job--done .job__status {
-  color: var(--c-action);
+  color: var(--c-green);
 }
 
 .job--failed .job__status,
@@ -255,11 +252,12 @@ const summary = computed(() => {
   align-items: center;
   gap: var(--sp-2) var(--sp-3);
   margin-top: var(--sp-1);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-  border: var(--edge) dashed var(--c-edge);
-  border-radius: var(--radius-md);
-  background: var(--c-field);
-  animation: print 720ms var(--ease-out);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--c-well);
+  box-shadow: var(--shadow-sunk);
+  animation: print 520ms var(--ease-out);
 }
 
 .ticket__link {
@@ -267,8 +265,8 @@ const summary = computed(() => {
   flex: 1;
   min-width: 0;
   color: var(--c-ink);
-  text-decoration-color: var(--c-line);
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--c-signal);
+  text-decoration-thickness: 1.5px;
 }
 
 /* Under the link and key, on its own line. */
@@ -290,7 +288,7 @@ const summary = computed(() => {
 
 @keyframes print {
   from {
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(0 100% 0 0);
   }
   to {
     clip-path: inset(0 0 0 0);

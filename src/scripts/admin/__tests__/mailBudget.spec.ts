@@ -3,7 +3,7 @@ import { mailLine } from "@/scripts/admin/mailBudget";
 import { aMailBudget } from "@/__tests__/helpers/admin";
 
 describe("mailLine", () => {
-  it("puts today's count on the line, with one ring where the warning and the sign-up stop meet", () => {
+  it("puts today's count on the meter, with one tick where the warning and the sign-up stop meet", () => {
     expect(mailLine(aMailBudget({ sentToday: 50 }))).toEqual({
       share: 0.2,
       isFull: false,
@@ -68,69 +68,42 @@ describe("mailLine", () => {
     });
   });
 
-  it("leaves out a stop's ring while the here ring is on top of it", () => {
-    // 210 of 250 is 0.84 along: 0.04 past the ring at 200 and 0.06 short of the one at 225.
-    expect(mailLine(aMailBudget({ sentToday: 210 })).marks).toEqual([]);
-    // 230 is 0.92 along, 0.02 past the ring at 225.
-    expect(mailLine(aMailBudget({ sentToday: 230 })).marks).toEqual([
-      { share: 0.8, reached: true }
+  it("keeps every tick whatever today's count, each lit once the count reaches it", () => {
+    const marks = (sentToday: number) => mailLine(aMailBudget({ sentToday })).marks;
+
+    expect(marks(210)).toEqual([
+      { share: 0.8, reached: true },
+      { share: 0.9, reached: false }
     ]);
-    // 248 is 0.992 along, but the here ring stops 12px short of the terminus: 0.94 along on a
-    // 200px rail, only 8px past the ring at 225.
-    for (const sentToday of [240, 246, 248, 249]) {
-      expect(mailLine(aMailBudget({ sentToday })).marks).toEqual([{ share: 0.8, reached: true }]);
-    }
-    // At the limit there's no here ring, so the rings stay.
-    expect(mailLine(aMailBudget({ sentToday: 250 })).marks).toHaveLength(2);
+    expect(marks(249)).toEqual([
+      { share: 0.8, reached: true },
+      { share: 0.9, reached: true }
+    ]);
+    expect(marks(250)).toHaveLength(2);
   });
 
-  it("gives stops a count or two apart one ring, so rings never run into each other", () => {
+  it("gives stops a count apart a tick each", () => {
     // MAIL_DAILY_LIMIT=41: sign-ups stop at 41 - ceil(8.2) = 32, the warning is at ceil(32.8) = 33
     // and password resets stop at 41 - ceil(4.1) = 36.
-    const budget = aMailBudget({
-      sentToday: 1,
-      dailyLimit: 41,
-      warningAt: 33,
-      registrationStopsAt: 32,
-      passwordResetStopsAt: 36
-    });
+    const line = mailLine(
+      aMailBudget({
+        sentToday: 32,
+        dailyLimit: 41,
+        warningAt: 33,
+        registrationStopsAt: 32,
+        passwordResetStopsAt: 36
+      })
+    );
 
-    expect(mailLine(budget).marks).toEqual([
-      { share: 32 / 41, reached: false },
-      { share: 36 / 41, reached: false }
-    ]);
-    expect(mailLine(budget).stops.map((stop) => stop.at)).toEqual([32, 33, 36, 41]);
-    // Between its two stops the here ring is on top of the shared ring, so it's left out.
-    expect(mailLine({ ...budget, sentToday: 32 }, 18.75).marks).toEqual([
-      { share: 36 / 41, reached: false }
-    ]);
-    expect(mailLine({ ...budget, sentToday: 41 }).marks).toEqual([
+    expect(line.stops.map((stop) => stop.at)).toEqual([32, 33, 36, 41]);
+    expect(line.marks).toEqual([
       { share: 32 / 41, reached: true },
-      { share: 36 / 41, reached: true }
+      { share: 33 / 41, reached: false },
+      { share: 36 / 41, reached: false }
     ]);
   });
 
-  it("gives the rings the room they need on the rail as it's drawn, once it's measured", () => {
-    const shares = (sentToday: number, railWidth: number | null) =>
-      mailLine(aMailBudget({ sentToday }), railWidth).marks.map((mark) => mark.share);
-
-    // A ring's centre keeps 1.125rem from the here ring's: half of each ring plus 0.125rem clear.
-    // On a 23.3125rem rail (373px at 16px), 210 (0.84 along) is 1.4rem short of the ring at 225
-    // but 0.93rem past the one at 200; 215 is the other way round.
-    const desktop = 23.3125;
-    expect(shares(210, desktop)).toEqual([0.9]);
-    expect(shares(215, desktop)).toEqual([0.8]);
-    expect(shares(240, desktop)).toEqual([0.8, 0.9]);
-    // At 248 the here ring stops 0.75rem short of the terminus: 1.58rem past the ring at 225 on
-    // the desktop's rail, only 0.5rem on a 12.5rem one (200px).
-    expect(shares(248, desktop)).toEqual([0.8, 0.9]);
-    expect(shares(248, 12.5)).toEqual([0.8]);
-    // Unmeasured (or not drawn), the ring at 225 stays out of the way on any rail from 12.5rem up.
-    expect(shares(212, null)).toEqual([]);
-    expect(shares(240, 0)).toEqual([0.8]);
-  });
-
-  it("leaves a stop at either end to the end's own ring", () => {
+  it("leaves a stop at either end to the meter's own end", () => {
     // MAIL_DAILY_LIMIT=1: the warning is at the limit, sign-ups and password resets stop at 0.
     const line = mailLine(
       aMailBudget({

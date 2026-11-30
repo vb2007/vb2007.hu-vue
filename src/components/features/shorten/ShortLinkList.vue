@@ -90,17 +90,19 @@ defineExpose({ refresh });
 
 <template>
   <StationBoard id="your-links" title="Your links">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" ref="count" class="count readout" tabindex="-1">
+        {{ pagination.total }} {{ pagination.total === 1 ? "link" : "links" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <BaseInput
       v-model="query"
       type="search"
       label="Search by code or target"
       :maxlength="Limits.Search.maxLength"
     />
-
-    <p v-if="pagination" ref="count" class="count" tabindex="-1">
-      {{ pagination.total }} {{ pagination.total === 1 ? "link" : "links" }}
-      <template v-if="isSearching">found</template>
-    </p>
 
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
     <BaseButton
@@ -126,7 +128,7 @@ defineExpose({ refresh });
       <p v-else class="note">No short links yet. The ones you shorten show up here.</p>
     </div>
 
-    <ol v-if="links.length" ref="rows" class="links" :aria-busy="isLoading || undefined">
+    <ol v-if="links.length" ref="rows" class="links stagger" :aria-busy="isLoading || undefined">
       <li v-for="link in links" :key="link.shortenedUrl" class="link">
         <RouterLink
           :to="{ name: 'redirect-preview', params: { code: link.shortenedUrl } }"
@@ -234,11 +236,11 @@ defineExpose({ refresh });
   font-size: var(--fs-base);
   font-weight: 600;
   color: var(--c-ink);
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
   overflow-wrap: anywhere;
 }
 
-/* The code leads to its target: a stretch of route green, then the address on one line. */
+/* The code leads to its target: an arrow, then the address on one line. */
 .link__target {
   display: flex;
   align-items: center;
@@ -252,7 +254,7 @@ defineExpose({ refresh });
 
 .link__arrow {
   flex: none;
-  color: var(--c-line);
+  color: var(--c-signal);
 }
 
 .link__url {

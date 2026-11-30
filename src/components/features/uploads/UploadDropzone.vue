@@ -58,7 +58,7 @@ const onDrop = (event: DragEvent) => {
     >
       <span class="dropzone__stop" aria-hidden="true"><AppIcon name="upload" :size="26" /></span>
       <p class="dropzone__title">{{ depth > 0 ? "Let go to upload" : "Drop files here" }}</p>
-      <BaseButton variant="secondary" @click="picker!.click()">Choose files</BaseButton>
+      <BaseButton @click="picker!.click()">Choose files</BaseButton>
       <p class="dropzone__hint">{{ hint }}</p>
       <input
         ref="picker"
@@ -94,9 +94,9 @@ const onDrop = (event: DragEvent) => {
   gap: var(--sp-3);
   margin-top: var(--sp-3);
   padding: var(--sp-6) var(--sp-5);
-  border: var(--edge) solid var(--c-edge);
+  border: 1.5px dashed var(--c-edge);
   border-radius: var(--radius-md);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
   text-align: center;
   transition:
     background-color var(--dur-quick) ease,
@@ -104,28 +104,28 @@ const onDrop = (event: DragEvent) => {
     box-shadow var(--dur-base) var(--ease-out);
 }
 
-/* The stop the file departs from: a route-green ring, filled while a drag is over it. */
+/* The bay's mark: it lifts and lights while a drag is over it. */
 .dropzone__stop {
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border: 5px solid var(--c-line);
-  border-radius: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: var(--edge) solid var(--c-edge);
+  border-radius: var(--radius-md);
   background: var(--c-panel);
-  color: var(--c-action);
+  box-shadow: var(--shadow-key);
+  color: var(--c-ink-soft);
   transition:
     transform var(--dur-base) var(--ease-out),
     background-color var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
     color var(--dur-quick) ease;
 }
 
 .dropzone__title {
-  font-family: var(--font-board);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  line-height: 1.1;
-  text-transform: uppercase;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
 .dropzone__hint {
@@ -134,15 +134,16 @@ const onDrop = (event: DragEvent) => {
 }
 
 .dropzone--over {
-  border-color: var(--c-action);
-  background: var(--c-panel);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--c-line) 45%, transparent);
+  border-color: var(--c-green);
+  border-style: solid;
+  background: var(--c-ok-wash);
+  box-shadow: var(--ring);
 }
 
 .dropzone--over .dropzone__stop {
-  transform: scale(1.12) translateY(-0.25rem);
-  background: var(--c-action);
-  border-color: var(--c-action);
-  color: var(--c-on-action);
+  transform: translateY(-0.25rem) scale(1.08);
+  background: var(--c-green);
+  border-color: var(--c-green);
+  color: var(--c-on-green);
 }
 </style>

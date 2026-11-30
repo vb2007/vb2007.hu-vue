@@ -174,7 +174,7 @@ const onAdded = (data: PasskeyAddedResponse) => {
       @cancel="back"
     />
   </template>
-  <BaseButton v-else ref="opener" class="add__open" size="sm" @click="open">
+  <BaseButton v-else ref="opener" class="add__open" size="sm" variant="secondary" @click="open">
     <AppIcon name="passkey" :size="16" /> Add a passkey
   </BaseButton>
 </template>

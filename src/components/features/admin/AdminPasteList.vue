@@ -67,6 +67,13 @@ onMounted(load);
 
 <template>
   <StationBoard title="Pastes" :as="as">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="count readout">
+        {{ pagination.total }} {{ pagination.total === 1 ? "paste" : "pastes" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <div class="filters">
       <BaseInput
         v-model="query"
@@ -82,11 +89,6 @@ onMounted(load);
       />
     </div>
 
-    <p v-if="pagination" class="count">
-      {{ pagination.total }} {{ pagination.total === 1 ? "paste" : "pastes" }}
-      <template v-if="isSearching">found</template>
-    </p>
-
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
 
     <p v-if="isLoading && !pagination" class="note">Loading the pastes…</p>
@@ -98,7 +100,7 @@ onMounted(load);
       <p v-else class="note">No pastes yet.</p>
     </div>
 
-    <ol v-if="pastes.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="pastes.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <li v-for="paste in pastes" :key="paste.id" class="row">
         <RouterLink v-if="previewOf(paste)" :to="`/pastebin/${paste.id}`" class="row__preview">
           {{ previewOf(paste) }}
@@ -197,24 +199,23 @@ onMounted(load);
 .row__preview {
   overflow: hidden;
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: var(--fs-code);
   font-weight: 500;
   color: var(--c-ink);
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .row__preview--blank {
-  font-family: var(--font-sans);
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-ink-soft);
 }
 
 .row__preview:focus-visible {
-  outline: 3px solid var(--c-line);
-  outline-offset: 3px;
+  outline: 2px solid var(--c-signal);
+  outline-offset: 2px;
 }
 
 .row__meta {

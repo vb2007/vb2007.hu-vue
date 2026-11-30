@@ -8,7 +8,7 @@ test("an unknown path shows the not-found board with a way home", async ({ page 
 
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome home" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Tool" })).toBeVisible();
 });
 
 test("a bidi override in the path stays escaped and can't reorder the sentence", async ({

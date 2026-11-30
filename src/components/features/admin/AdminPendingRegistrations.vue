@@ -36,6 +36,14 @@ onMounted(load);
 
 <template>
   <StationBoard title="Pending registrations">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="count readout">
+        {{ pagination.total }}
+        {{ pagination.total === 1 ? "pending registration" : "pending registrations" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <p class="lead">
       Sign-ups still waiting for their code. Removing one voids its code, and the address can
       register again at once.
@@ -47,12 +55,6 @@ onMounted(load);
       label="Search by e-mail"
       :maxlength="Limits.Search.maxLength"
     />
-
-    <p v-if="pagination" class="count">
-      {{ pagination.total }}
-      {{ pagination.total === 1 ? "pending registration" : "pending registrations" }}
-      <template v-if="isSearching">found</template>
-    </p>
 
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
     <StatusMessage v-if="removeError" tone="error">{{ removeError }}</StatusMessage>
@@ -66,7 +68,7 @@ onMounted(load);
       <p v-else class="note">No sign-up is waiting for its code.</p>
     </div>
 
-    <ol v-if="registrations.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="registrations.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <li v-for="registration in registrations" :key="registration.id" class="row">
         <p class="row__email">{{ registration.email }}</p>
         <!-- One piece, so a narrow row doesn't strand "Expires" above its time. -->

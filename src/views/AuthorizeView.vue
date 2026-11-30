@@ -206,7 +206,7 @@ watch(isLoggedIn, async (loggedIn) => {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--c-action);
+  color: var(--c-green);
   font: inherit;
   text-decoration: underline;
   text-decoration-thickness: 0.09em;

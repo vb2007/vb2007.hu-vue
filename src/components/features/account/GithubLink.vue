@@ -208,7 +208,7 @@ const submit = async () => {
     ref="opener"
     class="github__key"
     size="sm"
-    :variant="githubLinked ? 'secondary' : 'primary'"
+    variant="secondary"
     :loading="isLeaving"
     :disabled="!hasPassword && isHeld"
     :aria-label="!hasPassword && isHeld ? hold.name.value : undefined"

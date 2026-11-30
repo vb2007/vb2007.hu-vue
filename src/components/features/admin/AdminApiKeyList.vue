@@ -14,7 +14,7 @@ defineProps<{ keys: ApiKey[]; username: string }>();
 <template>
   <ul v-if="keys.length" class="keys" :aria-label="`${username}'s API keys`">
     <li v-for="apiKey in keys" :key="apiKey.id" class="key">
-      <span class="key__mark"><AppIcon name="key" :size="22" /></span>
+      <span class="key__mark"><AppIcon name="key" :size="20" /></span>
       <div class="key__main">
         <h3 class="key__name">
           {{ apiKey.name }}
@@ -50,25 +50,18 @@ defineProps<{ keys: ApiKey[]; username: string }>();
   border-top: var(--edge) solid var(--c-hairline);
 }
 
-/* Like the Account board's passkey rows: the tile a size down from the Actions rows'. */
 .key {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   padding: var(--sp-3) 0;
   border-bottom: var(--edge) solid var(--c-hairline);
 }
 
 .key__mark {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: var(--edge) solid var(--c-edge);
-  border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
-  color: var(--c-action);
+  margin-top: 0.125rem;
+  color: var(--c-ink-soft);
 }
 
 .key__main {
@@ -78,9 +71,9 @@ defineProps<{ keys: ApiKey[]; username: string }>();
   gap: var(--sp-1);
 }
 
-/* A name the user chose: kept as typed, not uppercased like the section's own names. */
+/* A name the user chose: kept as typed. */
 .key__name {
-  font-size: 1.0625rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;

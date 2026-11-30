@@ -50,10 +50,13 @@ defineExpose({ refresh: () => goToPage(1) });
 
 <template>
   <StationBoard title="Your pastes">
-    <div v-if="pagination" class="toolbar">
-      <p class="toolbar__count">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="toolbar__count readout">
         {{ pagination.total }} {{ pagination.total === 1 ? "paste" : "pastes" }}
       </p>
+    </template>
+    <div v-if="pagination" class="toolbar">
       <BaseButton
         v-if="pagination.total > 1"
         size="sm"
@@ -74,7 +77,7 @@ defineExpose({ refresh: () => goToPage(1) });
       No pastes yet. The ones you create show up here.
     </p>
 
-    <ol v-if="pastes.length" class="pastes" :aria-busy="isLoading || undefined">
+    <ol v-if="pastes.length" class="pastes stagger" :aria-busy="isLoading || undefined">
       <li v-for="paste in pastes" :key="paste._id" class="paste">
         <RouterLink :to="`/pastebin/${paste._id}`" class="paste__preview">
           {{ pastePreview(paste.content) }}
@@ -119,7 +122,7 @@ defineExpose({ refresh: () => goToPage(1) });
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--sp-3);
 }
 
@@ -153,12 +156,12 @@ defineExpose({ refresh: () => goToPage(1) });
 .paste__preview {
   overflow: hidden;
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: var(--fs-code);
   font-weight: 500;
   color: var(--c-ink);
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .paste__meta {

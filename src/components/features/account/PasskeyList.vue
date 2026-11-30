@@ -78,7 +78,7 @@ const onMissing = (message: string) =>
     >{{ notice.text }}</StatusMessage
   >
   <StatusMessage v-if="error" tone="error">{{ error }}</StatusMessage>
-  <ul v-if="passkeys.length" class="passkeys" aria-label="Your passkeys">
+  <ul v-if="passkeys.length" class="passkeys stagger" aria-label="Your passkeys">
     <PasskeyRow
       v-for="passkey in passkeys"
       :key="passkey.id"
@@ -98,8 +98,9 @@ const onMissing = (message: string) =>
 
 .passkeys {
   display: grid;
-  margin: 0;
+  margin: 0 0 var(--sp-3);
   padding: 0;
   list-style: none;
+  border-bottom: var(--edge) solid var(--c-hairline);
 }
 </style>

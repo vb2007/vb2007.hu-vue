@@ -115,7 +115,6 @@ describe("SharexPanel", () => {
     const panel = await mountPanel();
 
     expect(panel.find("h1").text()).toBe("ShareX");
-    expect(panel.find('a[href="/account"]').text()).toBe("Your account");
     expect(panel.findAll(".slots__row").map((row) => row.text())).toEqual([
       "Image uploadervb2007.hu upload",
       "File uploadervb2007.hu upload",

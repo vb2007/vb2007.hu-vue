@@ -1,40 +1,64 @@
 import { expect, test } from "./fixtures";
 
-test("home page renders the hero, the shortener gate and the tools directory", async ({ page }) => {
+test("home is one card that becomes the picked tool", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome home" })).toBeVisible();
+  const tool = page.getByRole("group", { name: "Tool" });
+  await expect(tool.getByRole("radio", { name: "Shorten" })).toBeChecked();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shorten");
   await expect(page.getByText("only logged-in users can shorten links")).toBeVisible();
-  const tools = page.getByRole("region", { name: "Tools" });
-  await expect(tools.getByRole("heading", { name: "Tools" })).toBeVisible();
   await expect(
-    tools.getByText("Opening a shared link, paste or file needs no account; making one does.")
+    page.getByText("Opening a shared link, paste or file needs no account; making one does.")
   ).toBeVisible();
 
-  // Each row carries its own description and is itself the way in.
-  await tools.getByRole("link", { name: /^Paste Share text and code snippets/ }).click();
-  await expect(page).toHaveURL("/pastebin");
+  // The keys are labels over hidden radios, so the label is what's pressed.
+  await tool.getByText("Paste").click();
+  await expect(page).toHaveURL("/?tool=paste");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paste");
+  await expect(page.getByText("Only logged-in users can create pastes.")).toBeVisible();
+
+  // The switch stays put while the card changes, so the arrow keys move on through the tools.
+  await tool.getByRole("radio", { name: "Paste" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tool.getByRole("radio", { name: "Upload" })).toBeChecked();
+  await expect(tool.getByRole("radio", { name: "Upload" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Upload");
+
+  // The address opens the same card again.
+  await page.goto("/?tool=upload");
+  await expect(tool.getByRole("radio", { name: "Upload" })).toBeChecked();
+  await expect(page.getByText("Only logged-in users can upload files.")).toBeVisible();
 });
 
-test("a board header keeps its padding above the kerb hatch", async ({ page }) => {
-  await page.goto("/login");
-  const head = page.locator("header", {
-    has: page.getByRole("heading", { level: 1, name: "Log in" })
-  });
+test("the navbar keeps every tool, the integrations and the account one click away", async ({
+  page,
+  api,
+  isMobile
+}) => {
+  api.loggedInAs("me@example.com", "me");
+  await page.goto("/");
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  const bar = page.getByRole("banner");
 
-  // The bottom padding is the top padding plus the hatch's height, so the title stays centred above it.
-  const { top, bottom, hatch } = await head.evaluate((el) => {
-    // The e2e tsconfig has no DOM lib, so reach the page's window through the element.
-    const view = el.ownerDocument.defaultView!;
-    const style = view.getComputedStyle(el);
-    return {
-      top: parseFloat(style.paddingTop),
-      bottom: parseFloat(style.paddingBottom),
-      hatch: parseFloat(view.getComputedStyle(el, "::after").height)
-    };
-  });
-  expect(hatch).toBeGreaterThan(0);
-  expect(bottom).toBeCloseTo(top + hatch, 1);
+  await bar.getByRole("link", { name: "Paste", exact: true }).click();
+  await expect(page).toHaveURL("/pastebin");
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(bar.getByRole("link", { name: "Paste", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+
+  // A group opens under its key, and Escape folds it away with the focus back on the key.
+  const integrations = bar.getByRole("button", { name: "Integrations" });
+  await integrations.click();
+  await expect(bar.getByRole("link", { name: /^ShareX/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bar.getByRole("link", { name: /^ShareX/ })).toBeHidden();
+  await expect(integrations).toBeFocused();
+
+  await bar.getByRole("button", { name: /^Account:/ }).click();
+  await bar.getByRole("link", { name: /^API keys/ }).click();
+  await expect(page).toHaveURL("/account/api-keys");
 });
 
 test("footer links lead to each page", async ({ page, api, isMobile }) => {

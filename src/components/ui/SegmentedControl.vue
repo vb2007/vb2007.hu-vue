@@ -52,15 +52,18 @@ const name = useId();
   margin-bottom: var(--sp-2);
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--c-ink-soft);
 }
 
+/* A sunk track; the chosen key is the one raised out of it. */
 .segments__row {
   display: flex;
+  gap: 2px;
+  padding: 2px;
   border: var(--edge) solid var(--c-edge);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
-  box-shadow: 0 0.1875rem 0 var(--c-edge);
+  background: var(--c-well);
+  box-shadow: var(--shadow-sunk);
 }
 
 .segment {
@@ -68,10 +71,6 @@ const name = useId();
   display: flex;
   /* Share the width, but never squeeze a label against its edges. */
   flex: 1 1 auto;
-}
-
-.segment + .segment {
-  border-left: var(--edge) solid var(--c-edge);
 }
 
 .segment__input {
@@ -87,18 +86,17 @@ const name = useId();
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: 2.625rem;
+  min-height: 2.125rem;
   padding: 0 var(--sp-3);
-  font-family: var(--font-board);
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  border-radius: calc(var(--radius-sm) - 2px);
+  font-size: var(--fs-sm);
+  font-weight: 620;
   white-space: nowrap;
   color: var(--c-ink-soft);
   cursor: pointer;
   transition:
     background-color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease,
     color var(--dur-quick) ease;
 }
 
@@ -107,8 +105,7 @@ const name = useId();
 }
 
 .segments--sm .segment__key {
-  min-height: 2.125rem;
-  font-size: 1.0625rem;
+  min-height: 1.75rem;
 }
 
 /* In a narrow query container (the uploads filter's and the dropzone's, on a phone), the keys give
@@ -120,28 +117,21 @@ const name = useId();
   }
 }
 
-.segment:first-child .segment__key {
-  border-radius: calc(var(--radius-sm) - var(--edge)) 0 0 calc(var(--radius-sm) - var(--edge));
-}
-
-.segment:last-child .segment__key {
-  border-radius: 0 calc(var(--radius-sm) - var(--edge)) calc(var(--radius-sm) - var(--edge)) 0;
-}
-
 .segment:hover .segment__key {
-  background: var(--c-panel);
   color: var(--c-ink);
 }
 
-/* The chosen key is pressed in: Signal Forest, like the current stop. */
 .segment__input:checked + .segment__key {
-  background: var(--c-action);
-  color: var(--c-on-action);
+  background: var(--c-panel);
+  box-shadow:
+    inset 0 1px 0 var(--c-highlight),
+    0 1px 2px var(--c-cast);
+  color: var(--c-ink);
 }
 
 .segment__input:focus-visible + .segment__key {
-  outline: 3px solid var(--c-line);
-  outline-offset: 3px;
+  outline: 2px solid var(--c-signal);
+  outline-offset: 2px;
   position: relative;
   z-index: 1;
 }

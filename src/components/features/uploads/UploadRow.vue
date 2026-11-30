@@ -347,7 +347,7 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
 .row {
   display: grid;
   gap: var(--sp-3);
-  padding: var(--sp-4) 0;
+  padding: var(--sp-3) 0;
   border-bottom: var(--edge) solid var(--c-hairline);
 }
 
@@ -373,12 +373,12 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
   display: grid;
   place-items: center;
   overflow: hidden;
-  width: 3.25rem;
-  height: 3.25rem;
-  border: var(--edge) solid var(--c-edge);
+  width: 2.75rem;
+  height: 2.75rem;
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
-  color: var(--c-action);
+  background: var(--c-well);
+  color: var(--c-ink-soft);
 }
 
 .thumb__img {
@@ -415,18 +415,18 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
   text-overflow: ellipsis;
   text-decoration: underline;
   text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.2em;
   transition: text-decoration-color var(--dur-quick) ease;
 }
 
 .row__name:hover .row__name-text {
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .row__name:focus-visible {
-  outline: 3px solid var(--c-line);
-  outline-offset: 3px;
+  outline: 2px solid var(--c-signal);
+  outline-offset: 2px;
 }
 
 .row__chevron {
@@ -451,33 +451,40 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
 }
 
 .badge svg {
-  flex: none;
+  display: none;
 }
 
 .badge {
   grid-area: badge;
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-1);
-  padding: 0.125rem var(--sp-2);
-  border: var(--edge) solid currentColor;
-  border-radius: 999px;
-  font-family: var(--font-board);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  gap: 0.375rem;
+  font-size: var(--fs-sm);
+  font-weight: 620;
   white-space: nowrap;
 }
 
 .badge--private {
-  background: var(--c-panel-sunk);
   color: var(--c-ink-soft);
 }
 
 .badge--public {
-  background: var(--c-ok-wash);
-  color: var(--c-action);
+  color: var(--c-ink);
+}
+
+/* Public is a lit LED, private a hollow one. */
+.badge::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--c-signal);
+}
+
+.badge--private::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
 .row__quick {
@@ -504,9 +511,9 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
   display: grid;
   gap: var(--sp-4);
   padding: var(--sp-4);
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-md);
-  background: var(--c-panel-sunk);
+  background: var(--c-strip);
   animation: open var(--dur-base) var(--ease-out);
 }
 
@@ -514,7 +521,7 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-sm);
   background: var(--c-panel);
 }
@@ -536,7 +543,7 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
   display: grid;
   place-items: center;
   padding: var(--sp-5);
-  color: var(--c-action);
+  color: var(--c-ink-soft);
 }
 
 .facts {
@@ -606,13 +613,6 @@ const onDelete = () => confirmDelete.press(props.upload.id, () => props.remove(p
   .rename,
   .details__actions {
     grid-column: 1 / -1;
-  }
-}
-
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
   }
 }
 </style>

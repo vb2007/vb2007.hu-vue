@@ -290,7 +290,7 @@ test("a session that ended elsewhere logs the page out when a paste's language i
   await expect(page.locator(".note__language")).toHaveText("Plain text");
   expect(api.pastes[0].language).toBe("plaintext");
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("link", { name: "e2e@example.com" })).toHaveCount(0);
+  await expect(page.getByTitle("e2e@example.com")).toHaveCount(0);
   await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toBeVisible();
 });
 

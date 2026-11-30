@@ -33,8 +33,13 @@ const onCreated = () => list.value!.refresh();
 
 @media (min-width: 62rem) {
   .workspace--split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: start;
+  }
+
+  /* Room to write: the editor takes most of the window's height. */
+  .workspace--split .workspace__compose :deep(textarea) {
+    min-height: clamp(12rem, 48vh, 34rem);
   }
 
   /* Keep the composer in reach while scrolling a long list. */

@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import MailBudgetMeter from "@/components/features/admin/MailBudgetMeter.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
@@ -26,7 +25,7 @@ describe("MailBudgetMeter", () => {
     });
     expect(wrapper.find("[role=meter]").attributes("style")).toContain("--share: 0.048");
     expect(wrapper.find(".mail__line").classes()).toContain("mail__line--some");
-    // The warning and the sign-up stop share one ring on the line, but each has its own row.
+    // The warning and the sign-up stop share one tick on the meter, but each has its own row.
     expect(wrapper.findAll(".mail__mark").map((mark) => mark.attributes("style"))).toEqual([
       "--mark: 0.8;",
       "--mark: 0.9;"
@@ -37,7 +36,6 @@ describe("MailBudgetMeter", () => {
       "225 Password reset codes stop",
       "250 All mail stops"
     ]);
-    expect(wrapper.find(".mail__here").exists()).toBe(true);
     expect(wrapper.findAll(".mail__scale span").map((part) => part.text())).toEqual([
       "188 until sign-up codes stop",
       "238 left"
@@ -60,11 +58,12 @@ describe("MailBudgetMeter", () => {
   it("says when sign-up codes have stopped for the day, and how long password reset codes go on", () => {
     const wrapper = mountMeter(aMailBudget({ sentToday: 202 }));
 
-    // 202 is 0.808 along: the here ring covers the ring at 200, not the one at 225.
+    // 202 is past the tick at 200, short of the one at 225.
     const marks = wrapper.findAll(".mail__mark");
-    expect(marks).toHaveLength(1);
-    expect(marks[0].attributes("style")).toContain("--mark: 0.9");
-    expect(marks[0].classes()).not.toContain("mail__mark--reached");
+    expect(marks.map((mark) => mark.classes().includes("mail__mark--reached"))).toEqual([
+      true,
+      false
+    ]);
     expect(wrapper.findAll(".mail__scale span").map((part) => part.text())).toEqual([
       "23 until password reset codes stop",
       "48 left"
@@ -85,11 +84,12 @@ describe("MailBudgetMeter", () => {
   it("says when password reset codes have stopped too", () => {
     const wrapper = mountMeter(aMailBudget({ sentToday: 230 }));
 
-    // 230 is 0.92 along: the here ring covers the ring at 225, and the one at 200 is passed.
+    // 230 is past both ticks.
     const marks = wrapper.findAll(".mail__mark");
-    expect(marks).toHaveLength(1);
-    expect(marks[0].attributes("style")).toContain("--mark: 0.8");
-    expect(marks[0].classes()).toContain("mail__mark--reached");
+    expect(marks.map((mark) => mark.classes().includes("mail__mark--reached"))).toEqual([
+      true,
+      true
+    ]);
     expect(wrapper.findAll(".mail__scale span").map((part) => part.text())).toEqual([
       "",
       "20 left"
@@ -105,14 +105,6 @@ describe("MailBudgetMeter", () => {
     expect(notice.text()).toBe(
       "Sign-up and password reset codes have stopped until midnight UTC or the API's next restart. E-mail change codes and notices still go out until today's count reaches 250."
     );
-  });
-
-  it("keeps the ring at 225 out of the here ring's way once it stops short of the terminus", () => {
-    const wrapper = mountMeter(aMailBudget({ sentToday: 248 }));
-
-    expect(wrapper.findAll(".mail__mark").map((mark) => mark.attributes("style"))).toEqual([
-      "--mark: 0.8;"
-    ]);
   });
 
   it("writes a large limit with the reader's digit grouping", () => {
@@ -157,36 +149,10 @@ describe("MailBudgetMeter", () => {
     ).toBe("");
   });
 
-  it("gives the ring at 225 back its place once the rail is measured wide enough", async () => {
-    let report: (width: number) => void = () => {};
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
-          report = (width) => callback([{ contentRect: { width } }]);
-        }
-        observe() {}
-        disconnect() {}
-      }
-    );
-    const wrapper = mountMeter(aMailBudget({ sentToday: 240 }));
-    const shares = () => wrapper.findAll(".mail__mark").map((mark) => mark.attributes("style"));
-
-    // Unmeasured, it stays out of the way on any rail.
-    expect(shares()).toEqual(["--mark: 0.8;"]);
-    report(373);
-    await nextTick();
-    expect(shares()).toEqual(["--mark: 0.8;", "--mark: 0.9;"]);
-    report(200);
-    await nextTick();
-    expect(shares()).toEqual(["--mark: 0.8;"]);
-  });
-
-  it("turns Fault Red at the limit, and says when mail goes out again", () => {
+  it("turns red at the limit, and says when mail goes out again", () => {
     const wrapper = mountMeter(aMailBudget({ sentToday: 250 }));
 
     expect(wrapper.find(".mail").classes()).toContain("mail--full");
-    expect(wrapper.find(".mail__here").exists()).toBe(false);
     expect(wrapper.find("[role=meter]").attributes("aria-valuenow")).toBe("250");
     expect(rows(wrapper).at(-1)).toBe("250 All mail stops Reached");
     const notice = wrapper.findComponent(StatusMessage);

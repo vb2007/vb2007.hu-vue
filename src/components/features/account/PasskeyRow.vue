@@ -121,7 +121,7 @@ const onDeleted = (data: MessageResponse) => {
 
 <template>
   <li class="passkey">
-    <span class="passkey__mark"><AppIcon name="passkey" :size="22" /></span>
+    <span class="passkey__mark"><AppIcon name="passkey" :size="20" /></span>
     <div class="passkey__main">
       <h3 class="passkey__name">{{ passkey.name }}</h3>
       <!-- The no-break space keeps the dot with the text after it, never alone at a line's end. -->
@@ -194,35 +194,29 @@ const onDeleted = (data: MessageResponse) => {
 .passkey {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   padding: var(--sp-3) 0;
-  border-bottom: var(--edge) solid var(--c-hairline);
+  border-top: var(--edge) solid var(--c-hairline);
 }
 
-/* The account rows' tile, a size down: these sit inside the Passkeys section, not beside it. */
 .passkey__mark {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: var(--edge) solid var(--c-edge);
-  border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
-  color: var(--c-action);
+  margin-top: 0.125rem;
+  color: var(--c-ink-soft);
 }
 
 .passkey__main {
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-items: start;
-  gap: var(--sp-1);
+  gap: var(--sp-1) var(--sp-4);
 }
 
-/* A name the user chose: kept as typed, not uppercased like the section's own names. */
+/* A name the user chose: kept as typed. */
 .passkey__name {
-  font-size: 1.0625rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -244,10 +238,38 @@ const onDeleted = (data: MessageResponse) => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
 }
 
 .passkey__form .passkey__keys {
   margin-top: 0;
+}
+/* Name and dates on the left, the row's keys on the right; a form it opens takes the full row. */
+.passkey__main > * {
+  grid-column: 1 / -1;
+}
+
+.passkey__main > .passkey__name,
+.passkey__main > .passkey__dates {
+  grid-column: 1;
+}
+
+.passkey__main > .passkey__keys {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-self: end;
+}
+
+@container (max-width: 30rem) {
+  .passkey__main > .passkey__keys {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: var(--sp-1);
+  }
+}
+.passkey:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 </style>

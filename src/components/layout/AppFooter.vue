@@ -60,39 +60,10 @@ const apiDocs = apiUrl(Endpoints.Docs.index);
 <style scoped>
 .foot {
   container: foot / inline-size;
-  position: relative;
-  margin-top: var(--sp-8);
-  background: var(--c-deep);
-  color: var(--c-on-deep);
-}
-
-/* The route line arrives from the left edge and ends in a terminus ring */
-.foot {
-  --ring: 1.75rem;
-  --ring-right: max(var(--page-gutter), calc((100% - var(--page-max)) / 2 + var(--page-gutter)));
-}
-
-.foot::before {
-  content: "";
-  position: absolute;
-  top: -1.0625rem;
-  right: var(--ring-right);
-  z-index: 1;
-  width: var(--ring);
-  height: var(--ring);
-  border: 5px solid var(--c-line-on-deep);
-  border-radius: 50%;
-  background: var(--c-deep);
-}
-
-.foot::after {
-  content: "";
-  position: absolute;
-  top: -0.3375rem;
-  left: 0;
-  width: calc(100% - var(--ring-right) - var(--ring) / 2);
-  height: 0.3rem;
-  background: var(--c-line-on-deep);
+  margin-top: var(--sp-7);
+  background: var(--c-chrome);
+  color: var(--c-on-chrome-soft);
+  font-size: var(--fs-sm);
 }
 
 .foot__inner {
@@ -105,17 +76,16 @@ const apiDocs = apiUrl(Endpoints.Docs.index);
   gap: var(--sp-5);
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--sp-6) var(--page-gutter);
+  padding: var(--sp-4) var(--page-gutter);
 }
 
 .foot__name {
-  font-family: var(--font-board);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: inherit;
+  font-size: var(--fs-base);
+  font-stretch: var(--wdth-display);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--c-on-chrome);
   text-decoration: none;
 }
 
@@ -204,7 +174,7 @@ const apiDocs = apiUrl(Endpoints.Docs.index);
 .foot__group {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
 }
 
 .foot__reach,
@@ -216,6 +186,10 @@ const apiDocs = apiUrl(Endpoints.Docs.index);
 
 .foot__reach:hover,
 .foot__links a:hover {
-  color: var(--c-line-on-deep);
+  color: var(--c-on-chrome);
+}
+
+.foot :focus-visible {
+  outline-color: var(--c-led);
 }
 </style>
