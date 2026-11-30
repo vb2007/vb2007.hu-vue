@@ -28,15 +28,15 @@ const drag = (types: string[]) => {
 };
 
 describe("HomeWorkbench", () => {
-  it("opens on the shortener, the switch standing in for the card's title", async () => {
+  it("opens on the shortener, the switch above the card standing in for its head", async () => {
     isLoggedIn.value = true;
     const { wrapper } = await mountBench();
 
-    expect(wrapper.classes()).toContain("bench--shorten");
+    expect(wrapper.find(".bench").classes()).toContain("bench--shorten");
     expect(wrapper.findComponent(ShortenPanel).exists()).toBe(true);
     expect(wrapper.find("h1").text()).toBe("Shorten");
-    expect(wrapper.find("h1").classes()).toContain("visually-hidden");
-    expect(wrapper.findAll(".board__aside label").map((key) => key.text())).toEqual([
+    expect(wrapper.find(".board__head").classes()).toContain("visually-hidden");
+    expect(wrapper.findAll(".home__switch label").map((key) => key.text())).toEqual([
       "Shorten",
       "Paste",
       "Upload"
@@ -52,13 +52,16 @@ describe("HomeWorkbench", () => {
     await pick(wrapper, "paste");
 
     expect(router.currentRoute.value.query).toEqual({ tool: "paste" });
-    expect(wrapper.classes()).toContain("bench--paste");
+    expect(wrapper.find(".bench").classes()).toContain("bench--paste");
     expect(wrapper.findComponent(PasteComposer).exists()).toBe(true);
     expect(wrapper.find(".bench__foot a").attributes("href")).toBe("/pastebin");
 
+    // The switch is the same element throughout, so a key pressed with the keyboard keeps the focus.
+    const switchBefore = wrapper.find(".home__switch").element;
     await pick(wrapper, "shorten");
     expect(router.currentRoute.value.query).toEqual({});
     expect(wrapper.findComponent(ShortenPanel).exists()).toBe(true);
+    expect(wrapper.find(".home__switch").element).toBe(switchBefore);
   });
 
   it("keeps what was typed in one tool while another is on show", async () => {

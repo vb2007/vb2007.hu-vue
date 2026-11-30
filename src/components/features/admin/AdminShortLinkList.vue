@@ -101,6 +101,13 @@ onMounted(load);
 
 <template>
   <StationBoard title="Short links" :as="as">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" ref="count" class="count readout" tabindex="-1">
+        {{ pagination.total }} {{ pagination.total === 1 ? "short link" : "short links" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <div class="filters">
       <BaseInput
         v-model="query"
@@ -115,11 +122,6 @@ onMounted(load);
         @change="setSort"
       />
     </div>
-
-    <p v-if="pagination" ref="count" class="count" tabindex="-1">
-      {{ pagination.total }} {{ pagination.total === 1 ? "short link" : "short links" }}
-      <template v-if="isSearching">found</template>
-    </p>
 
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
     <BaseButton

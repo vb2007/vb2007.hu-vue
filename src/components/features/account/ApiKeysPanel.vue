@@ -224,8 +224,11 @@ const closeCreate = async () => {
 
 <template>
   <StationBoard v-if="isLoggedIn" title="API keys" as="h1">
+    <!-- How many of the account's keys are taken is the panel's readout. -->
     <template #aside>
-      <BaseButton to="/account" size="sm" variant="secondary">Your account</BaseButton>
+      <p v-if="loaded && !error" class="readout">
+        {{ apiKeys.length }} of {{ Limits.ApiKeys.perAccount }} keys
+      </p>
     </template>
     <div ref="tokenList" class="tokens">
       <ApiKeyTokenPanel

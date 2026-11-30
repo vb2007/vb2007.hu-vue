@@ -19,7 +19,6 @@ defineProps<{ stops: Stop[] }>();
       :style="{ '--i': index }"
     >
       <RouterLink v-if="stop.status === 'open'" :to="stop.to" class="sign sign--open">
-        <span class="led sign__marker" aria-hidden="true" />
         <span class="sign__name">{{ stop.label }}</span>
         <span class="sign__blurb">{{ stop.blurb }}</span>
         <span class="sign__way" aria-hidden="true">
@@ -27,7 +26,6 @@ defineProps<{ stops: Stop[] }>();
         </span>
       </RouterLink>
       <div v-else class="sign sign--planned">
-        <span class="led led--off sign__marker" aria-hidden="true" />
         <span class="sign__name">{{ stop.label }}</span>
         <span class="sign__blurb">{{ stop.blurb }}</span>
         <span class="sign__chip">Planned</span>
@@ -57,10 +55,10 @@ defineProps<{ stops: Stop[] }>();
 
 .sign {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "marker name way"
-    ". blurb way";
+    "name way"
+    "blurb way";
   align-items: center;
   gap: 0 var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
@@ -68,10 +66,6 @@ defineProps<{ stops: Stop[] }>();
   text-decoration: none;
   animation: row-in var(--dur-base) var(--ease-out) backwards;
   animation-delay: calc(var(--i) * 40ms);
-}
-
-.sign__marker {
-  grid-area: marker;
 }
 
 .sign__name {
@@ -128,11 +122,11 @@ defineProps<{ stops: Stop[] }>();
   white-space: nowrap;
 }
 
-/* Wide enough for one line: LED, name, description, way in. */
+/* Wide enough for one line: name, description, way in. */
 @media (min-width: 46rem) {
   .sign {
-    grid-template-columns: auto 10rem minmax(0, 1fr) auto;
-    grid-template-areas: "marker name blurb way";
+    grid-template-columns: 10rem minmax(0, 1fr) auto;
+    grid-template-areas: "name blurb way";
     gap: var(--sp-4);
   }
 

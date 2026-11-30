@@ -32,8 +32,6 @@ const hint = computed(() =>
 
 <template>
   <StationBoard title="Upload" :as="as">
-    <!-- Home puts its tool switch here. -->
-    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
     <template v-if="isLoggedIn">
       <UploadDropzone :accept="accept" :hint="hint" @files="add" />
       <UploadQueue

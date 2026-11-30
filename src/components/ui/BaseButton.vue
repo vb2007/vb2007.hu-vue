@@ -154,6 +154,14 @@ withDefaults(
   cursor: not-allowed;
 }
 
+/* The page's key stays the darkest block even while it can't be pressed: flat and paler, not gone. */
+.btn--primary:disabled,
+.btn--primary.btn--blocked {
+  --btn-bg: color-mix(in oklch, var(--c-key) 58%, var(--c-panel));
+  --btn-fg: var(--c-on-key);
+  --btn-edge: transparent;
+}
+
 .btn__label {
   display: inline;
 }

@@ -212,6 +212,10 @@ onMounted(focusFirst);
         <StatusMessage v-if="prefill?.leftOut" :id="leftOutId" tone="info">{{
           prefill.leftOut
         }}</StatusMessage>
+        <!-- The columns' names, once; each box keeps its own for screen readers. -->
+        <div class="key-form__heads" aria-hidden="true">
+          <span>Area</span><span>Read</span><span>Write</span>
+        </div>
         <div
           v-for="area in areas"
           :key="area.label"
@@ -338,9 +342,9 @@ onMounted(focusFirst);
    long for what's left at 320 px wraps within its own cell, never pushing Write under it. */
 .key-form__area {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) 3rem 3rem;
   align-items: center;
-  gap: var(--sp-2) var(--sp-4);
+  gap: var(--sp-2) var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border: var(--edge) solid var(--c-hairline);
   border-bottom: 0;
@@ -391,8 +395,64 @@ onMounted(focusFirst);
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
-.key-form__area:first-of-type {
+.key-form__heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem 3rem;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--edge) solid var(--c-hairline);
+  border-bottom: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--c-well);
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-ink-soft);
+}
+
+.key-form__heads > :not(:first-child) {
+  text-align: center;
+}
+
+.key-form__heads + .key-form__area {
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+/* A port: the column says which, so the box's own name is only read out. Lit, it's a dark socket
+   with its LED on. */
+.key-form__area :deep(.check) {
+  justify-content: center;
+}
+
+.key-form__area :deep(.check__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.key-form__area :deep(.check__input:checked + .check__box) {
+  background: var(--c-key);
+  border-color: var(--c-key);
+}
+
+.key-form__area :deep(.check__box svg) {
+  display: none;
+}
+
+.key-form__area :deep(.check__box)::after {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color var(--dur-quick) ease;
+}
+
+.key-form__area :deep(.check__input:checked + .check__box)::after {
+  background: var(--c-led);
 }
 
 .key-form__area:last-of-type {

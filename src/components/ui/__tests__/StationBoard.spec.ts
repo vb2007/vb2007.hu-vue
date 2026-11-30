@@ -21,16 +21,16 @@ describe("StationBoard", () => {
     });
 
     expect(wrapper.find("h1").text()).toBe("Log in");
-    expect(wrapper.find("h1").classes()).not.toContain("visually-hidden");
+    expect(wrapper.find(".board__head").classes()).not.toContain("visually-hidden");
     expect(wrapper.find(".board__aside").text()).toBe("Extra");
   });
 
-  it("keeps a hidden title for screen readers, e.g. where a switch names the panel", () => {
+  it("keeps a hidden head for screen readers, e.g. where a switch names the panel", () => {
     const wrapper = mount(StationBoard, {
       props: { title: "Shorten", as: "h1", titleHidden: true }
     });
 
     expect(wrapper.find("h1").text()).toBe("Shorten");
-    expect(wrapper.find("h1").classes()).toContain("visually-hidden");
+    expect(wrapper.find(".board__head").classes()).toContain("visually-hidden");
   });
 });

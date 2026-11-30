@@ -67,8 +67,6 @@ const submit = async () => {
 
 <template>
   <StationBoard title="Shorten" :as="as">
-    <!-- Home puts its tool switch here. -->
-    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
     <form v-if="isLoggedIn" ref="form" class="form" novalidate @submit.prevent="submit">
       <BaseInput
         v-model="originalUrl"

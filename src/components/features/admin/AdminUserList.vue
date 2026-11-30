@@ -58,6 +58,13 @@ onMounted(() => {
 
 <template>
   <StationBoard title="Users" :as="as">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="count readout">
+        {{ pagination.total }} {{ pagination.total === 1 ? "user" : "users" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <StatusMessage v-if="notice" ref="noticeMessage" class="notice" tone="success" tabindex="-1">{{
       notice
     }}</StatusMessage>
@@ -76,11 +83,6 @@ onMounted(() => {
         @change="setSort"
       />
     </div>
-
-    <p v-if="pagination" class="count">
-      {{ pagination.total }} {{ pagination.total === 1 ? "user" : "users" }}
-      <template v-if="isSearching">found</template>
-    </p>
 
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
 

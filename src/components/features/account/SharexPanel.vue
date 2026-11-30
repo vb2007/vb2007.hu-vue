@@ -172,10 +172,6 @@ onBeforeUnmount(() => {
 
 <template>
   <StationBoard v-if="isLoggedIn || isSessionChecked" title="ShareX" as="h1">
-    <template v-if="isLoggedIn" #aside>
-      <BaseButton to="/account" size="sm" variant="secondary">Your account</BaseButton>
-    </template>
-
     <!-- A token shown once stays until it's saved, even when the session ended meanwhile. -->
     <ApiKeyTokenPanel
       v-if="created"

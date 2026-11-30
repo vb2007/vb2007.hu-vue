@@ -90,17 +90,19 @@ defineExpose({ refresh });
 
 <template>
   <StationBoard id="your-links" title="Your links">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" ref="count" class="count readout" tabindex="-1">
+        {{ pagination.total }} {{ pagination.total === 1 ? "link" : "links" }}
+        <template v-if="isSearching">found</template>
+      </p>
+    </template>
     <BaseInput
       v-model="query"
       type="search"
       label="Search by code or target"
       :maxlength="Limits.Search.maxLength"
     />
-
-    <p v-if="pagination" ref="count" class="count" tabindex="-1">
-      {{ pagination.total }} {{ pagination.total === 1 ? "link" : "links" }}
-      <template v-if="isSearching">found</template>
-    </p>
 
     <StatusMessage v-if="errorMessage" tone="error">{{ errorMessage }}</StatusMessage>
     <BaseButton

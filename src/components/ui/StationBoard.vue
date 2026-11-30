@@ -3,7 +3,7 @@ withDefaults(
   defineProps<{
     title: string;
     as?: "h1" | "h2" | "h3";
-    /** The title is only read out, e.g. where a switch in the head already names the panel. */
+    /** The head is only read out, e.g. where a switch above the panel already names it. */
     titleHidden?: boolean;
   }>(),
   { as: "h2" }
@@ -12,10 +12,8 @@ withDefaults(
 
 <template>
   <section class="board">
-    <header class="board__head">
-      <component :is="as" class="board__title" :class="{ 'visually-hidden': titleHidden }">
-        {{ title }}
-      </component>
+    <header class="board__head" :class="{ 'visually-hidden': titleHidden }">
+      <component :is="as" class="board__title">{{ title }}</component>
       <div v-if="$slots.aside" class="board__aside"><slot name="aside" /></div>
     </header>
     <div class="board__body"><slot /></div>
@@ -42,6 +40,13 @@ withDefaults(
   padding: var(--sp-2) var(--sp-4);
   border-bottom: var(--edge) solid var(--c-hairline);
   background: var(--c-strip);
+}
+
+/* Only read out: the strip's own box gives way too, so nothing of it is left on the panel. */
+.board__head.visually-hidden {
+  min-height: 0;
+  padding: 0;
+  border: 0;
 }
 
 .board__title {

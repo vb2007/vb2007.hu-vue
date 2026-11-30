@@ -50,10 +50,13 @@ defineExpose({ refresh: () => goToPage(1) });
 
 <template>
   <StationBoard title="Your pastes">
-    <div v-if="pagination" class="toolbar">
-      <p class="toolbar__count">
+    <!-- The list's size is the panel's readout. -->
+    <template #aside>
+      <p v-if="pagination" class="toolbar__count readout">
         {{ pagination.total }} {{ pagination.total === 1 ? "paste" : "pastes" }}
       </p>
+    </template>
+    <div v-if="pagination" class="toolbar">
       <BaseButton
         v-if="pagination.total > 1"
         size="sm"
@@ -119,7 +122,7 @@ defineExpose({ refresh: () => goToPage(1) });
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--sp-3);
 }
 
