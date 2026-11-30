@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { QueueStatus } from "@/composables/useUploadQueue";
 
-/** The file's journey as a stretch of line: departure ring, the train's head, arrival ring. */
+/** The file's way up as a segment meter, coloured by how the upload ended. */
 const props = defineProps<{ progress: number; status: QueueStatus; label: string }>();
 const percent = computed(() => Math.round(props.progress * 100));
 </script>

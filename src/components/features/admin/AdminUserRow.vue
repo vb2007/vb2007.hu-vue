@@ -181,7 +181,7 @@ const usage = computed(() => props.user.uploads);
   font-variant-numeric: tabular-nums;
 }
 
-/* A text link in Signal Forest on a hairline underline that turns route green on hover. */
+/* A green text link on a hairline underline that lights up on hover. */
 .row__tags {
   grid-area: tags;
   justify-content: flex-end;

@@ -95,6 +95,8 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   width: 100%;
   max-width: 42rem;
   margin: clamp(0rem, 6vh, 3.5rem) auto 0;
+  /* The switch measures this, to give up its icons and some padding on a phone. */
+  container-type: inline-size;
   transition: max-width var(--dur-slow) var(--ease-out);
 }
 
@@ -124,6 +126,25 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   min-height: 2.375rem;
   padding-inline: var(--sp-4);
   font-size: var(--fs-base);
+}
+
+.bench :deep(.board__aside) {
+  flex: 1 1 auto;
+}
+
+@container (max-width: 26rem) {
+  .bench :deep(.segments) {
+    flex: 1;
+  }
+
+  .bench :deep(.segment__key) {
+    padding-inline: var(--sp-2);
+    font-size: var(--fs-sm);
+  }
+
+  .bench :deep(.segment__key svg) {
+    display: none;
+  }
 }
 
 .bench--shorten :deep(.field__input) {

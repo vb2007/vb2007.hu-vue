@@ -123,7 +123,7 @@ const change = async (suspended: boolean) => {
 </template>
 
 <style scoped>
-/* Like the Account board's delete confirmation: sunk enamel, stretched to the row's width. */
+/* Like the account page's delete confirmation: an inset panel, stretched to the row's width. */
 .confirm {
   justify-self: stretch;
   display: grid;

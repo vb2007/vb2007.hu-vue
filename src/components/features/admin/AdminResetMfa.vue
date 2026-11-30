@@ -126,7 +126,7 @@ const confirm = async () => {
 </template>
 
 <style scoped>
-/* Like the Suspend row's confirmation: sunk enamel, stretched to the row's width. */
+/* Like the Suspend row's confirmation: an inset panel, stretched to the row's width. */
 .confirm {
   justify-self: stretch;
   display: grid;

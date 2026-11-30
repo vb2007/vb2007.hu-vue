@@ -71,7 +71,7 @@ defineProps<{ keys: ApiKey[]; username: string }>();
   gap: var(--sp-1);
 }
 
-/* A name the user chose: kept as typed, not uppercased like the section's own names. */
+/* A name the user chose: kept as typed. */
 .key__name {
   font-size: var(--fs-base);
   font-weight: 600;

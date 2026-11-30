@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The badge pill: a 2px pill in condensed uppercase, with an optional icon. `ok` is Confirm Wash
- * in Signal Forest, `danger` the Fault Red wash in Fault Red, `muted` sunk enamel in Soft Ink.
+ * A state as an LED and its word: `ok` is lit, `danger` red, `muted` hollow. The icon is kept in
+ * the markup for the tones that had one, but the LED is what shows.
  */
 import AppIcon, { type IconName } from "./AppIcon.vue";
 

@@ -282,7 +282,7 @@ onMounted(load);
   outline-offset: 2px;
 }
 
-/* The code leads to its target: a stretch of route green, then the address on one line. */
+/* The code leads to its target: an arrow, then the address on one line. */
 .row__target {
   display: flex;
   align-items: center;

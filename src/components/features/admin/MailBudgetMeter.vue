@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
-import { useRemWidth } from "@/composables/useRemWidth";
+import { computed } from "vue";
 import { Messages } from "@/constants/messages";
 import { mailLine, type MailStopKind } from "@/scripts/admin/mailBudget";
 import { formatTime } from "@/scripts/utility/dateUtil";
@@ -17,9 +16,7 @@ const STOP_LABELS: Record<MailStopKind, string> = {
   limit: "All mail stops"
 };
 
-// In rem, like the ring sizes mailLine spaces them by (they're the CSS's below).
-const railWidth = useRemWidth(useTemplateRef("rail"));
-const line = computed(() => mailLine(props.budget, railWidth.value));
+const line = computed(() => mailLine(props.budget));
 /** Mails until the next kind of code stops, on the scale's left until both have. */
 const untilNext = computed(() => {
   const { untilRegistrationStops, untilPasswordResetStops } = line.value;
@@ -48,7 +45,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
       }}<span class="mail__of">of {{ limit }} sent</span>
     </p>
 
-    <!-- Departure ring at 0, the run to today's count, a ring at each stop on the way, the terminus at the limit. -->
+    <!-- A segment meter lit to today's count, with a tick at each stop on the way to the limit. -->
     <div
       class="mail__line"
       role="meter"
@@ -60,8 +57,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
       :style="{ '--share': line.share }"
       :class="{ 'mail__line--some': budget.sentToday > 0 }"
     >
-      <span class="mail__end mail__end--from" aria-hidden="true" />
-      <span ref="rail" class="mail__rail" aria-hidden="true">
+      <span class="mail__rail" aria-hidden="true">
         <span class="mail__run" />
         <span
           v-for="mark in line.marks"
@@ -70,9 +66,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
           :class="{ 'mail__mark--reached': mark.reached }"
           :style="{ '--mark': mark.share }"
         />
-        <span v-if="!line.isFull" class="mail__here" />
       </span>
-      <span class="mail__end mail__end--to" aria-hidden="true" />
     </div>
     <p class="mail__scale">
       <span>{{ untilNext }}</span>
@@ -158,10 +152,6 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
   --at: max(0.25rem, calc(var(--share) * 100%));
 }
 
-.mail__end {
-  display: none;
-}
-
 .mail__rail {
   position: relative;
   display: block;
@@ -186,7 +176,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
   mask-image: var(--segments);
 }
 
-/* A tick standing over the bar at each stop; mailBudget.ts keeps two from landing on each other. */
+/* A tick standing over the bar at each stop on the way. */
 .mail__mark {
   position: absolute;
   top: -0.25rem;
@@ -200,10 +190,6 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 
 .mail__mark--reached {
   background: var(--c-ink);
-}
-
-.mail__here {
-  display: none;
 }
 
 /* At the limit every segment is lit, in red. */
@@ -233,7 +219,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
   flex: none;
 }
 
-/* The stops in words: the line's text equivalent, in the order they come along it. */
+/* The stops in words: the meter's text equivalent, in the order they come along it. */
 .stops {
   display: grid;
   /* One set of columns for every row, so the counts line up whatever their width. */

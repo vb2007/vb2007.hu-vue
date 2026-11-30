@@ -214,7 +214,7 @@ const onDeleted = (data: MessageResponse) => {
   gap: var(--sp-1) var(--sp-4);
 }
 
-/* A name the user chose: kept as typed, not uppercased like the section's own names. */
+/* A name the user chose: kept as typed. */
 .passkey__name {
   font-size: var(--fs-base);
   font-weight: 600;

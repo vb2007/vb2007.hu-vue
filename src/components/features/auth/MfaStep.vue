@@ -148,7 +148,7 @@ onMounted(() => lead.value?.focus());
   color: var(--c-ink-soft);
 }
 
-/* The last try: in ink and bold, behind the alert mark in Fault Red. */
+/* The last try: in ink and bold, behind the alert mark in red. */
 .mfa__tries--last {
   color: var(--c-ink);
   font-weight: 600;

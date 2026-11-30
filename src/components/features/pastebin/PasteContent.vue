@@ -87,7 +87,7 @@ const lineNumbers = computed(() =>
   outline-offset: -3px;
 }
 
-/* Rendered Markdown: a page of the author's own, on enamel inside the board. */
+/* Rendered Markdown: a page of the author's own, on a panel inside the unit. */
 .prose {
   padding: var(--sp-5);
   border: var(--edge) solid var(--c-edge);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import NavMenu from "@/components/ui/NavMenu.vue";
 import { mountWithRouter } from "@/__tests__/helpers/mount";
@@ -54,11 +54,16 @@ describe("NavMenu", () => {
     await wrapper.trigger("keydown", { key: "Escape" });
     expect(document.activeElement).not.toBe(key(wrapper).element);
 
+    // Open, the Escape is spent on it and goes no further, e.g. to the bar's own menu.
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
     await key(wrapper).trigger("click");
     await wrapper.find(".menu__list a").trigger("keydown", { key: "Escape" });
+    window.removeEventListener("keydown", heard);
 
     expect(isOpen(wrapper)).toBe(false);
     expect(document.activeElement).toBe(key(wrapper).element);
+    expect(heard).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 

@@ -34,11 +34,16 @@ const applyTheme = (theme: Theme) => {
   isDarkMode.value = theme === THEMES.DARK;
 };
 
-// Set theme function
+// Set theme function. Where the browser can, the page cross-fades from one theme to the other as
+// one picture, so panels and text don't change at different speeds.
 export const setTheme = (theme: Theme) => {
-  currentTheme.value = theme;
   localStorage.setItem(THEME_STORAGE_KEY, theme);
-  applyTheme(theme);
+  const swap = () => {
+    currentTheme.value = theme;
+    applyTheme(theme);
+  };
+  if (document.startViewTransition) document.startViewTransition(swap);
+  else swap();
 };
 
 // Watch for theme changes

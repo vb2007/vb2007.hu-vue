@@ -1,3 +1,4 @@
+import { openAccountMenu } from "./browser";
 import type { Locator, Page } from "@playwright/test";
 import {
   expect,
@@ -280,7 +281,7 @@ test("the link opened in another tab logs the step's tab in once it's back", asy
   await expect(page.getByText("Login successful!")).toBeVisible();
 
   // The step is gone for good: logging out brings back the password form.
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "E-mail code" })).toHaveCount(0);
@@ -528,7 +529,7 @@ test("a recovery code logs in once, in any case and with spaces", async ({
   await page.goto("/account");
   await expect(page.getByText("9 of 10 left.")).toBeVisible();
 
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
   await passPassword(page);
   await page.getByRole("button", { name: "Use a recovery code" }).click();
@@ -554,7 +555,7 @@ test("new recovery codes show once and replace the old ones", async ({ page, api
   await expect(page.getByText("the earlier ones no longer work")).toBeVisible();
   await codes.getByRole("button", { name: "I've saved them" }).click();
 
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
   await passPassword(page);
   await page.getByRole("button", { name: "Use a recovery code" }).click();

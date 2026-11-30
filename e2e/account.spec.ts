@@ -1,3 +1,4 @@
+import { openAccountMenu } from "./browser";
 import type { Page } from "@playwright/test";
 import {
   ACCOUNT_BUDGET_ERROR,
@@ -102,7 +103,7 @@ test("logging out on the login page brings the form back without the password", 
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByText("Login successful!")).toBeVisible();
 
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await page.getByRole("button", { name: "Log out" }).click();
 
   // Maybe on a shared machine: the next person doesn't get the password. The address stays.
@@ -239,7 +240,7 @@ test("a login still on its way when the form is left logs the page in once it la
 
   // The API's session is live, so the page says so, with the way to end it.
   await expect(page.getByText("Login successful!")).toBeVisible();
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 });
 
@@ -252,20 +253,22 @@ test("the account page asks visitors to log in", async ({ page }) => {
   await expect(page).toHaveURL("/login");
 });
 
-test("the navbar e-mail opens the account, which offers to link GitHub", async ({
+test("the navbar's account group opens the account, which offers to link GitHub", async ({
   page,
   api,
   isMobile
 }) => {
   api.loggedInAs("me@example.com", "me");
   await page.goto("/");
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await openAccountMenu(page, isMobile);
+  // The key carries the name, and the address as its tooltip.
+  await expect(page.getByTitle("me@example.com")).toHaveText("me");
 
-  await page.getByRole("link", { name: "me@example.com" }).click();
+  await page.getByRole("link", { name: /^Settings/ }).click();
 
   await expect(page).toHaveURL("/account");
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-  await expect(page.getByText("me", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("me", { exact: true })).toBeVisible();
   await expect(page.getByText("Not linked")).toBeVisible();
   await expect(page.getByRole("button", { name: "Link GitHub", exact: true })).toBeVisible();
 });
@@ -585,7 +588,7 @@ test("changing the e-mail takes the code mailed to the new address", async ({
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(page.getByRole("definition")).toHaveText(["me", "new@example.com"]);
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("link", { name: "new@example.com" })).toBeVisible();
+  await expect(page.getByTitle("new@example.com")).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("definition")).toHaveText(["me", "new@example.com"]);
@@ -952,7 +955,7 @@ test("a session that ended elsewhere logs the account page out, without blaming 
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText(/wasn't confirmed/)).toHaveCount(0);
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("link", { name: "me@example.com" })).toHaveCount(0);
+  await expect(page.getByTitle("me@example.com")).toHaveCount(0);
   if (isMobile) await page.keyboard.press("Escape");
 
   await page.getByRole("main").getByRole("link", { name: "Log in" }).click();
@@ -1661,7 +1664,7 @@ test("a session that ended elsewhere logs the page out when the password is chan
   await expect(page.getByLabel("Current password")).toHaveCount(0);
   expect(api.password).toBe(MOCK_PASSWORD);
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("link", { name: "me@example.com" })).toHaveCount(0);
+  await expect(page.getByTitle("me@example.com")).toHaveCount(0);
 });
 
 test("the password form checks its fields before asking the API", async ({ page, api }) => {
@@ -1857,7 +1860,7 @@ test("an account is deleted with its password and the visitor lands home logged 
   await confirm.click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("link", { name: "me@example.com" })).toHaveCount(0);
+  await expect(page.getByTitle("me@example.com")).toHaveCount(0);
 
   await page.goto("/account");
   await expect(page.getByText("Log in to see your account.")).toBeVisible();

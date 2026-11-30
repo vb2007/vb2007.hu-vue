@@ -1,3 +1,4 @@
+import { openIntegrations } from "./browser";
 import type { Download, Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { expect, MOCK_EMAIL, MOCK_PASSWORD, SHAREX_TOKEN_PLACEHOLDER, test } from "./fixtures";
@@ -22,13 +23,15 @@ const downloads = (page: Page, count: number) => {
     );
 };
 
-test("ShareX is set up from the account page: one key, three files with its token", async ({
+test("ShareX is set up from the navbar's integrations: one key, three files with its token", async ({
   page,
-  api
+  api,
+  isMobile
 }) => {
   api.loggedInAs(MOCK_EMAIL, "e2e");
   await page.goto("/account");
-  await page.getByRole("link", { name: "Set up ShareX" }).click();
+  await openIntegrations(page, isMobile);
+  await page.getByRole("link", { name: /^ShareX/ }).click();
   await expect(page).toHaveURL("/account/sharex");
   await expect(page).toHaveTitle("ShareX · vb2007.hu");
 

@@ -1,3 +1,4 @@
+import { openAccountMenu } from "./browser";
 import {
   ACCOUNT_BUDGET_ERROR,
   BUDGET_WAIT,
@@ -12,7 +13,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 test("a password change revokes the API keys only when its box is ticked", async ({
   page,
-  api
+  api,
+  isMobile
 }) => {
   api.loggedInAs(MOCK_EMAIL, "e2e");
   api.hasApiKey("Deploy bot");
@@ -48,17 +50,20 @@ test("a password change revokes the API keys only when its box is ticked", async
   expect(api.apiKeysOf()).toHaveLength(0);
 
   // The list loads whenever its page opens, so it's empty from the start.
-  await page.getByRole("link", { name: "Manage API keys" }).click();
+  await openAccountMenu(page, isMobile);
+  await page.getByRole("link", { name: /^API keys/ }).click();
   await expect(page.getByText("No API keys yet.")).toBeVisible();
 });
 
-test("an API key is created from the account page and its token shown once", async ({
+test("an API key is created from the navbar's account group and its token shown once", async ({
   page,
-  api
+  api,
+  isMobile
 }) => {
   api.loggedInAs(MOCK_EMAIL, "e2e");
   await page.goto("/account");
-  await page.getByRole("link", { name: "Manage API keys" }).click();
+  await openAccountMenu(page, isMobile);
+  await page.getByRole("link", { name: /^API keys/ }).click();
   await expect(page).toHaveURL(/\/account\/api-keys$/);
   await expect(page).toHaveTitle("API keys · vb2007.hu");
   await expect(page.getByText("No API keys yet.")).toBeVisible();

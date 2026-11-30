@@ -131,7 +131,7 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
   font-weight: 500;
 }
 
-/* The quota as a stretch of line: departure ring, the travelled run, where you are, terminus at the quota. */
+/* The quota as a segment meter: lit as far as what's used, the whole bar being the quota. */
 .gauge__line {
   --at: calc(var(--share) * 100%);
 
@@ -245,7 +245,7 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
   }
 }
 
-/* Each type's share of what you use, as a run along its own rail, ending in a stop. */
+/* Each type's share of what you use, as a run along its own thin bar. */
 .split__rail {
   grid-area: bar;
   position: relative;

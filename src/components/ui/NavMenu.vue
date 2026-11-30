@@ -25,8 +25,10 @@ const key = useTemplateRef("key");
 const close = () => {
   open.value = false;
 };
-const onEscape = () => {
+const onEscape = (event: Event) => {
   if (!open.value) return;
+  // This Escape is spent here: the bar's own menu, which also listens for it, stays as it is.
+  event.stopPropagation();
   close();
   key.value!.focus();
 };

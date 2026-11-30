@@ -159,15 +159,20 @@ watch(() => route.fullPath, closeMenu);
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  /* On a phone with a very large font the name gives way, so the bar never outgrows the window. */
+  min-width: 0;
   color: var(--c-on-chrome);
   text-decoration: none;
 }
 
 .bar__name {
+  overflow: hidden;
   font-size: var(--fs-md);
   font-stretch: 122%;
   font-weight: 800;
   letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bar :focus-visible {
@@ -176,6 +181,7 @@ watch(() => route.fullPath, closeMenu);
 
 .bar__toggle {
   display: none;
+  flex: none;
   margin-left: auto;
   place-items: center;
   width: 2.5rem;

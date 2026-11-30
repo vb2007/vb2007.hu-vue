@@ -277,7 +277,7 @@ const mfa = computed(() => {
   margin-bottom: calc(-1 * var(--sp-3));
 }
 
-/* A ledger: Soft Ink labels and ink values on hairline dividers, labels beside the values once there's room. */
+/* A ledger: soft labels and ink values on hairline dividers, labels beside the values once there's room. */
 .facts {
   display: grid;
   margin: 0;
