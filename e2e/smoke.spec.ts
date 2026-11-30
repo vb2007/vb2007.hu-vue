@@ -17,6 +17,13 @@ test("home is one card that becomes the picked tool", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paste");
   await expect(page.getByText("Only logged-in users can create pastes.")).toBeVisible();
 
+  // The switch stays put while the card changes, so the arrow keys move on through the tools.
+  await tool.getByRole("radio", { name: "Paste" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tool.getByRole("radio", { name: "Upload" })).toBeChecked();
+  await expect(tool.getByRole("radio", { name: "Upload" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Upload");
+
   // The address opens the same card again.
   await page.goto("/?tool=upload");
   await expect(tool.getByRole("radio", { name: "Upload" })).toBeChecked();
