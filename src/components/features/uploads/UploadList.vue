@@ -149,7 +149,7 @@ defineExpose({ refresh: () => goToPage(1) });
       </p>
     </div>
 
-    <ol v-if="uploads.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="uploads.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <UploadRow
         v-for="upload in uploads"
         :key="upload.id"

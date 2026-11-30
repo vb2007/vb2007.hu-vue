@@ -84,14 +84,7 @@ const onDone = (data: MfaTurnOnResponse) => {
     @done="onDone"
     @cancel="close"
   />
-  <BaseButton
-    v-else
-    ref="opener"
-    class="toggle"
-    size="sm"
-    :variant="mfa.email ? 'secondary' : 'primary'"
-    @click="open"
-  >
+  <BaseButton v-else ref="opener" class="toggle" size="sm" variant="secondary" @click="open">
     {{ mfa.email ? "Turn off" : "Turn on" }}<span class="visually-hidden"> e-mail codes</span>
   </BaseButton>
 </template>

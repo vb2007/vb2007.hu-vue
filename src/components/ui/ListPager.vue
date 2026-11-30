@@ -44,8 +44,10 @@ const emit = defineEmits<{ go: [page: number] }>();
 }
 
 .pager__label {
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
   color: var(--c-ink-soft);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 </style>

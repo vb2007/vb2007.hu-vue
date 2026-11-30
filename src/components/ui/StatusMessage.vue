@@ -37,16 +37,16 @@ defineProps<{
   display: flex;
   align-items: flex-start;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--edge) solid currentColor;
+  padding: var(--sp-3);
+  border: var(--edge) solid color-mix(in oklch, currentColor 45%, transparent);
   border-radius: var(--radius-sm);
   font-weight: 500;
-  animation: arrive var(--dur-base) var(--ease-out);
+  animation: open var(--dur-base) var(--ease-out);
 }
 
 .status svg {
   flex: none;
-  margin-top: 0.15rem;
+  margin-top: 0.05rem;
 }
 
 /* Breaks anywhere: a message can repeat text from a link or a field, e.g. a long scope name. */
@@ -58,7 +58,7 @@ defineProps<{
 
 .status--success {
   background: var(--c-ok-wash);
-  color: var(--c-action);
+  color: var(--c-green);
 }
 
 .status--error {
@@ -67,14 +67,7 @@ defineProps<{
 }
 
 .status--info {
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
   color: var(--c-ink-soft);
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
 }
 </style>

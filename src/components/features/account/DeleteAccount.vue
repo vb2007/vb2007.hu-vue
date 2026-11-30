@@ -164,8 +164,8 @@ onBeforeUnmount(() => window.removeEventListener("pageshow", onPageShow));
 </script>
 
 <template>
-  <section class="delete" aria-labelledby="delete-title">
-    <h2 id="delete-title" class="delete__title">Delete account</h2>
+  <section class="delete unit" aria-labelledby="delete-title">
+    <h2 id="delete-title" class="delete__title unit__head">Delete account</h2>
     <p class="delete__note">
       Deleting your account also deletes your pastes, short links and uploads. It can't be undone.
       <template v-if="!hasPassword">{{
@@ -275,10 +275,7 @@ onBeforeUnmount(() => window.removeEventListener("pageshow", onPageShow));
 }
 
 .delete__title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  margin-bottom: var(--sp-1);
 }
 
 .delete__note {
@@ -291,9 +288,9 @@ onBeforeUnmount(() => window.removeEventListener("pageshow", onPageShow));
   display: grid;
   gap: var(--sp-4);
   padding: var(--sp-4);
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-md);
-  background: var(--c-panel-sunk);
+  background: var(--c-strip);
   animation: open var(--dur-base) var(--ease-out);
 }
 
@@ -301,12 +298,5 @@ onBeforeUnmount(() => window.removeEventListener("pageshow", onPageShow));
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-}
-
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 </style>

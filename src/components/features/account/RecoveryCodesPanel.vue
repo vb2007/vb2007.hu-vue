@@ -72,17 +72,15 @@ onMounted(() => title.value?.focus());
   display: grid;
   gap: var(--sp-3);
   padding: var(--sp-4);
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-md);
-  background: var(--c-panel-sunk);
+  background: var(--c-strip);
   animation: open var(--dur-base) var(--ease-out);
 }
 
 .codes__title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-md);
   line-height: 1.1;
-  text-transform: uppercase;
   scroll-margin-top: calc(var(--nav-h) + var(--sp-4));
 }
 
@@ -114,12 +112,5 @@ onMounted(() => title.value?.focus());
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-}
-
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 </style>

@@ -21,29 +21,10 @@ import AppFooter from "@/components/layout/AppFooter.vue";
 
 <style scoped>
 .shell {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-}
-
-/* Two parallel lines cross the field on the diagonal, like routes behind the signage. */
-.shell::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    135deg,
-    transparent 0 58%,
-    var(--c-field-deep) 58% 60.5%,
-    transparent 60.5% 63.5%,
-    var(--c-field-deep) 63.5% 66%,
-    transparent 66%
-  );
 }
 
 .shell__main {
@@ -57,8 +38,8 @@ import AppFooter from "@/components/layout/AppFooter.vue";
   z-index: 100;
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--radius-sm);
-  background: var(--c-action);
-  color: var(--c-on-action);
+  background: var(--c-key);
+  color: var(--c-on-key);
   font-weight: 600;
   transition: top var(--dur-quick) var(--ease-out);
 }

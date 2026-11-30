@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { TOOLS_LINE } from "@/constants/stops";
+import { INTEGRATIONS, TOOLS_LINE } from "@/constants/stops";
 import { createTestRouter } from "@/__tests__/helpers/mount";
 
-// Guards for the line that the navbar strip and the home tools directory are generated from.
+// Guards for the list that the navbar, the footer and the tools directory are generated from.
 describe("TOOLS_LINE", () => {
   const { stops } = TOOLS_LINE;
 
@@ -24,6 +24,21 @@ describe("TOOLS_LINE", () => {
     "open stop $id points at a registered route",
     (stop) => {
       expect(createTestRouter().resolve(stop.to).matched).not.toHaveLength(0);
+    }
+  );
+});
+
+// The navbar's Integrations group.
+describe("INTEGRATIONS", () => {
+  it("has unique ids", () => {
+    expect(new Set(INTEGRATIONS.map((stop) => stop.id)).size).toBe(INTEGRATIONS.length);
+  });
+
+  it.each(INTEGRATIONS.filter((stop) => stop.status === "open"))(
+    "$id points at a registered route and says what it's for",
+    (stop) => {
+      expect(createTestRouter().resolve(stop.to).matched).not.toHaveLength(0);
+      expect(stop.blurb).not.toBe("");
     }
   );
 });

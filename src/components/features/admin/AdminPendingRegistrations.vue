@@ -66,7 +66,7 @@ onMounted(load);
       <p v-else class="note">No sign-up is waiting for its code.</p>
     </div>
 
-    <ol v-if="registrations.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="registrations.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <li v-for="registration in registrations" :key="registration.id" class="row">
         <p class="row__email">{{ registration.email }}</p>
         <!-- One piece, so a narrow row doesn't strand "Expires" above its time. -->

@@ -127,8 +127,8 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 }
 
 .mail__sent {
-  font-family: var(--font-board);
   font-size: var(--fs-lg);
+  font-stretch: var(--wdth-display);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -136,16 +136,21 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 
 .mail__of {
   color: var(--c-ink-soft);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-/* The Storage Gauge's line, with a ring at each stop the API counts to on the way. */
+/* The storage meter's segments, with a tick at each stop the API counts to on the way. */
 .mail__line {
   --at: calc(var(--share) * 100%);
+  --segments: repeating-linear-gradient(
+    90deg,
+    #000 0 calc(100% / 40 - 2px),
+    transparent calc(100% / 40 - 2px) calc(100% / 40)
+  );
 
-  display: flex;
-  align-items: center;
+  display: block;
+  padding: var(--sp-1) 0;
 }
 
 /* True to scale, except that any mail at all shows a few pixels of green. */
@@ -154,99 +159,61 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 }
 
 .mail__end {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  border: 3px solid var(--c-line);
-  border-radius: 50%;
-  background: var(--c-panel);
-}
-
-.mail__end--from {
-  border-color: var(--c-action);
-  background: var(--c-action);
-}
-
-.mail__end--to {
-  width: 1.375rem;
-  height: 1.375rem;
-  border-width: 4px;
-  border-color: var(--c-ink-soft);
+  display: none;
 }
 
 .mail__rail {
   position: relative;
-  flex: 1;
-  height: 5px;
-  margin: 0 -1px;
-  background: var(--c-hairline);
+  display: block;
+  height: 0.75rem;
 }
 
 .mail__run {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--at);
-  background: var(--c-line);
-  transform-origin: left;
-  animation: travel var(--dur-slow) var(--ease-out);
+  inset: 0;
+  background: var(--c-signal);
+  mask-image: var(--segments);
+  /* Lit as far as today's count: cut, not scaled, so the segments stay on the bar's grid. */
+  clip-path: inset(0 calc(100% - var(--at)) 0 0);
+  transition: clip-path var(--dur-slow) var(--ease-out);
 }
 
-.mail__mark,
-.mail__here {
+.mail__rail::before {
+  content: "";
   position: absolute;
-  top: 50%;
-  border-radius: 50%;
-  background: var(--c-panel);
-  transform: translate(-50%, -50%);
+  inset: 0;
+  background: color-mix(in oklch, var(--c-ink) 14%, var(--c-well));
+  mask-image: var(--segments);
 }
 
-/* Ring sizes, the inset and the least run are mirrored in mailBudget.ts, which spaces the rings. */
+/* A tick standing over the bar at each stop; mailBudget.ts keeps two from landing on each other. */
 .mail__mark {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
   left: calc(var(--mark) * 100%);
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 3px solid var(--c-ink-soft);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--c-ink-soft);
 }
 
 .mail__mark--reached {
-  border-color: var(--c-line);
+  background: var(--c-ink);
 }
 
 .mail__here {
-  /* Short of the terminus, so a nearly full line doesn't swallow it. */
-  left: min(var(--at), calc(100% - 0.75rem));
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 4px solid var(--c-action);
-  animation: arrive var(--dur-slow) var(--ease-out);
+  display: none;
 }
 
-/* At the limit the run reaches the terminus, and both turn Fault Red. */
+/* At the limit every segment is lit, in red. */
 .mail--full .mail__run {
-  width: 100%;
   background: var(--c-danger);
+  clip-path: none;
 }
 
-.mail--full .mail__mark,
-.mail--full .mail__end--to {
-  border-color: var(--c-danger);
-}
-
-.mail--full .mail__end--to {
+.mail--full .mail__mark {
   background: var(--c-danger);
-}
-
-@keyframes travel {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
 }
 
 .mail__scale {
@@ -254,8 +221,9 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
   justify-content: space-between;
   gap: var(--sp-3);
   margin-top: calc(-1 * var(--sp-2));
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  font-weight: 500;
   color: var(--c-ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -289,35 +257,25 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 
 .stops__ring {
   justify-self: center;
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 3px solid var(--c-ink-soft);
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
-  background: var(--c-panel);
+  box-shadow: inset 0 0 0 1.5px var(--c-ink-soft);
 }
 
 .stops__row--reached .stops__ring {
-  border-color: var(--c-line);
-}
-
-.stops__row--limit .stops__ring {
-  width: 1.375rem;
-  height: 1.375rem;
-  border-width: 4px;
+  background: var(--c-signal);
+  box-shadow: none;
 }
 
 .mail--full .stops__row--reached .stops__ring {
-  border-color: var(--c-danger);
-}
-
-.mail--full .stops__row--limit .stops__ring {
   background: var(--c-danger);
 }
 
 .stops__count {
-  font-family: var(--font-board);
-  font-size: var(--fs-md);
-  font-weight: 700;
+  font-family: var(--font-code);
+  font-size: var(--fs-sm);
+  font-weight: 600;
   line-height: 1;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -328,7 +286,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 }
 
 .stops__reached {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-ink-soft);
 }
 

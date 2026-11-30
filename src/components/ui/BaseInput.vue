@@ -70,16 +70,17 @@ const describedBy = computed(() => {
 .field__label {
   font-weight: 600;
   font-size: var(--fs-sm);
-  letter-spacing: 0.02em;
+  color: var(--c-ink-soft);
 }
 
 .field__input {
   width: 100%;
-  min-height: 2.875rem;
-  padding: 0 var(--sp-4);
+  min-height: 2.5rem;
+  padding: 0 var(--sp-3);
   border: var(--edge) solid var(--c-edge);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
+  box-shadow: var(--shadow-sunk);
   color: var(--c-ink);
   transition:
     border-color var(--dur-quick) ease,
@@ -89,23 +90,23 @@ const describedBy = computed(() => {
 
 .field__input--mono {
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
 }
 
 .field__input::placeholder {
   color: var(--c-ink-soft);
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 .field__input:hover {
-  background: var(--c-panel);
+  border-color: var(--c-ink-soft);
 }
 
 .field__input:focus {
   outline: none;
   background: var(--c-panel);
-  border-color: var(--c-action);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--c-line) 45%, transparent);
+  border-color: var(--c-green);
+  box-shadow: var(--ring);
 }
 
 .field--invalid .field__input {
@@ -121,9 +122,10 @@ const describedBy = computed(() => {
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-danger);
+  animation: open var(--dur-base) var(--ease-out);
 }
 
-/* The global ring sits 3px out, which swallows the spaces and letters beside an inline link. */
+/* The global ring sits 2px out, which swallows the spaces and letters beside an inline link. */
 .field__error :deep(a:focus-visible) {
   outline-width: 2px;
   outline-offset: 1px;

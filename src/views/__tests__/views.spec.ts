@@ -29,7 +29,7 @@ import AdminPasteList from "@/components/features/admin/AdminPasteList.vue";
 import AccountPanel from "@/components/features/account/AccountPanel.vue";
 import ApiKeysPanel from "@/components/features/account/ApiKeysPanel.vue";
 import SharexPanel from "@/components/features/account/SharexPanel.vue";
-import HomeHero from "@/components/features/home/HomeHero.vue";
+import HomeWorkbench from "@/components/features/home/HomeWorkbench.vue";
 import ToolDirectory from "@/components/features/home/ToolDirectory.vue";
 import LoginForm from "@/components/features/auth/LoginForm.vue";
 import RegisterForm from "@/components/features/auth/RegisterForm.vue";
@@ -46,7 +46,6 @@ import UsageMeter from "@/components/features/uploads/UsageMeter.vue";
 import PageSection from "@/components/layout/PageSection.vue";
 import { Messages } from "@/constants/messages";
 import { ADMIN_SECTIONS } from "@/constants/admin";
-import { TOOLS_LINE } from "@/constants/stops";
 import { isLoggedIn, isSessionChecked, isSuperuser } from "@/scripts/authentication/authState";
 import { aMailBudget, someStats } from "@/__tests__/helpers/admin";
 import { jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
@@ -62,17 +61,11 @@ vi.mock("@/scripts/authentication/user", async (importOriginal) => ({
 enableAutoUnmount(afterEach);
 
 describe("views", () => {
-  it("HomeView shows the hero and every destination except home", async () => {
+  it("HomeView is the workbench, in a full-width section", async () => {
     const { wrapper } = await mountWithRouter(HomeView);
 
-    expect(wrapper.findComponent(HomeHero).exists()).toBe(true);
-    expect(wrapper.find("#tools-title").text()).toBe("Tools");
-    expect(wrapper.find(".section-lead").text()).toBe(
-      "Opening a shared link, paste or file needs no account; making one does."
-    );
-    expect(wrapper.findComponent(ToolDirectory).props("stops")).toEqual(
-      TOOLS_LINE.stops.filter((stop) => stop.id !== "home")
-    );
+    expect(wrapper.findComponent(PageSection).props("width")).toBe("wide");
+    expect(wrapper.findComponent(HomeWorkbench).exists()).toBe(true);
   });
 
   it.each([

@@ -68,12 +68,12 @@ const isOverCount = computed(() => !!props.maxCount && model.value.length > prop
 .field__label {
   font-weight: 600;
   font-size: var(--fs-sm);
-  letter-spacing: 0.02em;
+  color: var(--c-ink-soft);
 }
 
 .field__count {
   font-family: var(--font-code);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   color: var(--c-ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -86,12 +86,13 @@ const isOverCount = computed(() => !!props.maxCount && model.value.length > prop
 .field__input {
   width: 100%;
   min-height: 10rem;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3);
   border: var(--edge) solid var(--c-edge);
   border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
+  background: var(--c-well);
+  box-shadow: var(--shadow-sunk);
   color: var(--c-ink);
-  line-height: 1.5;
+  line-height: 1.55;
   resize: vertical;
   transition:
     border-color var(--dur-quick) ease,
@@ -101,23 +102,23 @@ const isOverCount = computed(() => !!props.maxCount && model.value.length > prop
 
 .field__input--mono {
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
 }
 
 .field__input::placeholder {
   color: var(--c-ink-soft);
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 .field__input:hover {
-  background: var(--c-panel);
+  border-color: var(--c-ink-soft);
 }
 
 .field__input:focus {
   outline: none;
   background: var(--c-panel);
-  border-color: var(--c-action);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--c-line) 45%, transparent);
+  border-color: var(--c-green);
+  box-shadow: var(--ring);
 }
 
 .field--invalid .field__input {
@@ -133,5 +134,6 @@ const isOverCount = computed(() => !!props.maxCount && model.value.length > prop
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-danger);
+  animation: open var(--dur-base) var(--ease-out);
 }
 </style>

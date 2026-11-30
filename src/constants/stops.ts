@@ -54,6 +54,20 @@ const TOOL_STOPS = [
 /** A tool's stop id, e.g. for titling its route with the stop's label. */
 export type ToolId = (typeof TOOL_STOPS)[number]["id"];
 
+/**
+ * Ways to use the tools from other programs, as a group of their own in the navbar. Each sets up
+ * something outside the site, so a new one (another uploader, a CLI) is one more entry here.
+ */
+export const INTEGRATIONS: Stop[] = [
+  {
+    id: "sharex",
+    label: "ShareX",
+    to: "/account/sharex",
+    status: "open",
+    blurb: "Send screenshots, files, text and links straight from ShareX."
+  }
+];
+
 export const TOOLS_LINE: Line = {
   id: "tools",
   name: "Tools",

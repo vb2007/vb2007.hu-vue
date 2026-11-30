@@ -2,10 +2,9 @@
 import { RouterLink } from "vue-router";
 import type { Stop } from "@/constants/stops";
 import AppIcon from "@/components/ui/AppIcon.vue";
-import StopMarker from "@/components/ui/StopMarker.vue";
 
 /**
- * A wayfinding sign: one row per destination, each carrying its own description and way in.
+ * A list of destinations: one row per page, each carrying its own description and way in.
  * Nothing is shared between rows, so pointing at one never changes another. Grows with the data.
  */
 defineProps<{ stops: Stop[] }>();
@@ -20,15 +19,15 @@ defineProps<{ stops: Stop[] }>();
       :style="{ '--i': index }"
     >
       <RouterLink v-if="stop.status === 'open'" :to="stop.to" class="sign sign--open">
-        <StopMarker status="open" class="sign__marker" />
+        <span class="led sign__marker" aria-hidden="true" />
         <span class="sign__name">{{ stop.label }}</span>
         <span class="sign__blurb">{{ stop.blurb }}</span>
         <span class="sign__way" aria-hidden="true">
-          <AppIcon name="arrow" :size="26" />
+          <AppIcon name="arrow" :size="18" />
         </span>
       </RouterLink>
       <div v-else class="sign sign--planned">
-        <StopMarker status="planned" class="sign__marker" />
+        <span class="led led--off sign__marker" aria-hidden="true" />
         <span class="sign__name">{{ stop.label }}</span>
         <span class="sign__blurb">{{ stop.blurb }}</span>
         <span class="sign__chip">Planned</span>
@@ -46,12 +45,10 @@ defineProps<{ stops: Stop[] }>();
   padding: 0;
   list-style: none;
   overflow: hidden;
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-lg);
   background: var(--c-panel);
-  box-shadow:
-    inset 0 2px 0 light-dark(oklch(1 0 0 / 0.75), oklch(1 0 0 / 0.08)),
-    var(--shadow-panel);
+  box-shadow: var(--shadow-lift);
 }
 
 .directory__item + .directory__item {
@@ -59,20 +56,18 @@ defineProps<{ stops: Stop[] }>();
 }
 
 .sign {
-  --marker-bg: var(--c-panel);
-
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "marker name way"
     ". blurb way";
   align-items: center;
-  gap: var(--sp-1) var(--sp-4);
-  padding: var(--sp-4) var(--sp-5);
+  gap: 0 var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   color: var(--c-ink);
   text-decoration: none;
-  animation: board-in var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--i) * 70ms);
+  animation: row-in var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 40ms);
 }
 
 .sign__marker {
@@ -81,16 +76,12 @@ defineProps<{ stops: Stop[] }>();
 
 .sign__name {
   grid-area: name;
-  font-family: var(--font-board);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 650;
 }
 
 .sign__blurb {
   grid-area: blurb;
+  font-size: var(--fs-sm);
   color: var(--c-ink-soft);
   text-wrap: pretty;
 }
@@ -101,19 +92,11 @@ defineProps<{ stops: Stop[] }>();
   justify-self: end;
 }
 
-/* The direction arrow is a key you press: hard underside, slides on hover. */
 .sign__way {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--radius-sm);
-  background: var(--c-action);
-  color: var(--c-on-action);
-  box-shadow: 0 0.25rem 0 var(--c-action-deep);
+  color: var(--c-ink-soft);
   transition:
     transform var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
+    color var(--dur-quick) ease;
 }
 
 .sign--open {
@@ -121,33 +104,16 @@ defineProps<{ stops: Stop[] }>();
 }
 
 .sign--open:hover {
-  --marker-bg: var(--c-action);
-  background: var(--c-panel-sunk);
+  background: var(--c-strip);
 }
 
 .sign--open:hover .sign__way {
-  transform: translateX(0.375rem);
-}
-
-.sign--open:active .sign__way {
-  transform: translate(0.375rem, 0.25rem);
-  box-shadow: 0 0 0 var(--c-action-deep);
-  transition-duration: 60ms;
-}
-
-.sign--open :deep(.marker) {
-  transition:
-    transform var(--dur-base) var(--ease-out),
-    background-color var(--dur-quick) ease;
-}
-
-.sign--open:hover :deep(.marker) {
-  transform: scale(1.25);
+  color: var(--c-ink);
+  transform: translateX(0.25rem);
 }
 
 .sign--open:focus-visible {
-  outline: 3px solid var(--c-line);
-  outline-offset: -5px;
+  outline-offset: -3px;
   border-radius: var(--radius-lg);
 }
 
@@ -156,38 +122,22 @@ defineProps<{ stops: Stop[] }>();
 }
 
 .sign__chip {
-  padding: 0.15rem var(--sp-2) 0.15rem 1.1rem;
-  border-radius: 999px;
-  background:
-    repeating-linear-gradient(-45deg, var(--c-on-works) 0 2px, transparent 2px 5px) left / 0.6rem
-      100% no-repeat,
-    var(--c-works);
-  color: var(--c-on-works);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  color: var(--c-ink-soft);
   white-space: nowrap;
 }
 
-/* Wide enough for one line: marker, name, description, way in. */
+/* Wide enough for one line: LED, name, description, way in. */
 @media (min-width: 46rem) {
   .sign {
-    grid-template-columns: auto 11rem minmax(0, 1fr) auto;
+    grid-template-columns: auto 10rem minmax(0, 1fr) auto;
     grid-template-areas: "marker name blurb way";
-    gap: var(--sp-5);
-    padding: var(--sp-5) var(--sp-6);
+    gap: var(--sp-4);
   }
-}
 
-@keyframes board-in {
-  from {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
+  .sign__blurb {
+    font-size: var(--fs-base);
   }
 }
 </style>

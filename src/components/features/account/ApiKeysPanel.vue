@@ -254,7 +254,7 @@ const closeCreate = async () => {
     >
     <h2 class="list-title">Your keys</h2>
     <StatusMessage v-if="error" tone="error">{{ error }}</StatusMessage>
-    <ul v-if="apiKeys.length" class="api-keys" aria-label="Your API keys">
+    <ul v-if="apiKeys.length" class="api-keys stagger" aria-label="Your API keys">
       <ApiKeyRow
         v-for="apiKey in apiKeys"
         :key="apiKey.id"
@@ -335,16 +335,15 @@ const closeCreate = async () => {
 }
 
 .intro {
+  max-width: 72ch;
   font-size: var(--fs-sm);
   color: var(--c-ink-soft);
 }
 
 /* The account board's section headings. */
 .list-title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  font-size: var(--fs-md);
+  line-height: 1.2;
 }
 
 .api-keys {
@@ -352,6 +351,9 @@ const closeCreate = async () => {
   margin: 0;
   padding: 0;
   list-style: none;
+  border-bottom: var(--edge) solid var(--c-hairline);
+  /* Its rows measure this, to read across when there's room. */
+  container-type: inline-size;
 }
 
 .open {

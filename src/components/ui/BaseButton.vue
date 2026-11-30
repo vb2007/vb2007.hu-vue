@@ -47,10 +47,11 @@ withDefaults(
 
 <style scoped>
 .btn {
-  --btn-bg: var(--c-action);
-  --btn-fg: var(--c-on-action);
-  --btn-depth: var(--c-action-deep);
-  --lift: 0.25rem;
+  --btn-bg: var(--c-key);
+  --btn-fg: var(--c-on-key);
+  --btn-edge: var(--c-key);
+  --btn-depth: var(--c-key-deep);
+  --lift: 2px;
 
   position: relative;
   display: inline-flex;
@@ -62,37 +63,38 @@ withDefaults(
      wraps, within a word too if one alone is wider (a long host). */
   min-width: fit-content;
   max-width: 100%;
-  min-height: 2.875rem;
-  padding: var(--sp-2) var(--sp-5);
-  border: var(--edge) solid transparent;
+  min-height: 2.5rem;
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--edge) solid var(--btn-edge);
   border-radius: var(--radius-sm);
   background: var(--btn-bg);
   color: var(--btn-fg);
-  font-family: var(--font-board);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-base);
+  font-weight: 620;
+  line-height: 1.2;
   text-align: center;
-  text-transform: uppercase;
   text-decoration: none;
   text-wrap: balance;
   overflow-wrap: anywhere;
   cursor: pointer;
-  box-shadow: 0 var(--lift) 0 var(--btn-depth);
+  /* A keycap: a top highlight, and an underside the press takes away. */
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.16),
+    0 var(--lift) 0 var(--btn-depth),
+    0 0.5rem 0.875rem -0.5rem var(--c-cast);
   transform: translateY(0);
   transition:
     transform var(--dur-quick) var(--ease-out),
     box-shadow var(--dur-quick) var(--ease-out),
-    background-color var(--dur-quick) ease;
+    background-color var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease;
 }
 
 .btn--sm {
-  min-height: 2.25rem;
-  padding: var(--sp-1) var(--sp-4);
-  font-size: 1.0625rem;
-  line-height: 1.2;
-  --lift: 0.1875rem;
+  min-height: 2rem;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
 }
 
 .btn--block {
@@ -103,43 +105,52 @@ withDefaults(
 .btn--secondary {
   --btn-bg: var(--c-panel);
   --btn-fg: var(--c-ink);
-  --btn-depth: var(--c-edge);
-  border-color: var(--c-edge);
+  --btn-edge: var(--c-edge);
+  --btn-depth: var(--c-hairline);
+  box-shadow:
+    inset 0 1px 0 var(--c-highlight),
+    0 var(--lift) 0 var(--btn-depth);
 }
 
 .btn--ghost {
   --btn-bg: transparent;
   --btn-fg: var(--c-ink);
-  --btn-depth: transparent;
+  --btn-edge: transparent;
   box-shadow: none;
 }
 
-.btn:hover:not(:disabled, .btn--blocked) {
-  transform: translateY(-2px);
-  box-shadow: 0 calc(var(--lift) + 2px) 0 var(--btn-depth);
+.btn--primary:hover:not(:disabled, .btn--blocked) {
+  --btn-bg: color-mix(in oklch, var(--c-key), var(--c-green) 22%);
+}
+
+.btn--secondary:hover:not(:disabled, .btn--blocked) {
+  --btn-bg: var(--c-strip);
+  --btn-edge: var(--c-ink-soft);
 }
 
 .btn--ghost:hover:not(:disabled, .btn--blocked) {
-  transform: none;
-  background: var(--c-field-deep);
+  --btn-bg: var(--c-wash);
 }
 
 .btn:active:not(:disabled, .btn--blocked) {
   transform: translateY(var(--lift));
-  box-shadow: 0 0 0 var(--btn-depth);
-  transition-duration: 60ms;
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.1),
+    0 0 0 var(--btn-depth);
+  transition-duration: 50ms;
 }
 
 .btn--ghost:active:not(:disabled, .btn--blocked) {
   transform: translateY(1px);
+  box-shadow: none;
 }
 
 .btn:disabled,
 .btn--blocked {
-  --btn-bg: var(--c-panel-sunk);
+  --btn-bg: var(--c-well);
   --btn-fg: var(--c-ink-soft);
-  --btn-depth: var(--c-hairline);
-  border-color: var(--c-hairline);
+  --btn-edge: var(--c-hairline);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -148,16 +159,21 @@ withDefaults(
 }
 
 /* The icon is part of the text, so it stays with the first line when the label wraps. Its margin,
-   less the space after it (about 0.19em in the label face, plus the letter spacing), leaves the 0.5rem
-   gap; the negative block margins keep it from growing the line, and the nudge centres it on the
-   capitals' line. */
+   less the space after it, leaves the 0.5rem gap; the negative block margins keep it from growing
+   the line, and the nudge centres it on the letters. */
 .btn__label > :deep(svg) {
   display: inline-block;
   position: relative;
-  top: -0.13em;
+  top: -0.08em;
   margin-block: -1em;
-  margin-right: calc(var(--sp-2) - 0.23em);
+  margin-right: calc(var(--sp-2) - 0.25em);
   vertical-align: middle;
+}
+
+/* An icon after the label (an arrow) keeps its gap on the other side. */
+.btn__label > :deep(svg:last-child:not(:first-child)) {
+  margin-right: 0;
+  margin-left: calc(var(--sp-2) - 0.25em);
 }
 
 .btn--loading {
@@ -167,8 +183,8 @@ withDefaults(
 .btn--loading .btn__label::after {
   content: "";
   display: inline-block;
-  width: 0.9em;
-  height: 0.9em;
+  width: 0.85em;
+  height: 0.85em;
   margin-left: var(--sp-2);
   vertical-align: -0.1em;
   border: 2px solid currentColor;
@@ -181,6 +197,7 @@ withDefaults(
   animation: shake 360ms var(--ease-out);
   --btn-bg: var(--c-danger);
   --btn-fg: var(--c-panel);
+  --btn-edge: var(--c-danger);
   --btn-depth: color-mix(in oklch, var(--c-danger), black 35%);
 }
 

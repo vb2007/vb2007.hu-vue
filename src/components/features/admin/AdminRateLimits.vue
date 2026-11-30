@@ -124,15 +124,15 @@ const onSubmit = async () => {
   position: relative;
 }
 
-/* Each name is a stop on the line, like a Markdown bullet. */
+/* Each name leads with a lit LED: that limiter is cleared. */
 .cleared__item::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 0.55em;
+  top: 0.5em;
   width: 0.5rem;
   height: 0.5rem;
-  border: 2px solid var(--c-line);
   border-radius: 50%;
+  background: var(--c-signal);
 }
 </style>

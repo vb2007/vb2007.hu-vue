@@ -38,11 +38,8 @@ const githubLogin = apiUrl(Endpoints.Auth.github);
   max-width: none;
   align-items: center;
   gap: var(--sp-3);
-  font-family: var(--font-board);
   font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 650;
   color: var(--c-ink-soft);
 }
 

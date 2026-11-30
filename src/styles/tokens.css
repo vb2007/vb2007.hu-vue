@@ -1,46 +1,52 @@
 /*
-  Design tokens: Route Board.
+  Design tokens: Rack Front.
   Every value is light-dark(light, dark). The theme class on <html> only
   switches `color-scheme`, so a single declaration serves both themes.
 */
 :root {
   color-scheme: light dark;
 
-  /* Surfaces */
-  --c-field: light-dark(oklch(0.915 0.075 138), oklch(0.225 0.042 152));
-  --c-field-deep: light-dark(oklch(0.855 0.105 140), oklch(0.285 0.05 152));
-  --c-panel: light-dark(oklch(0.988 0.012 130), oklch(0.285 0.04 152));
-  --c-panel-sunk: light-dark(oklch(0.955 0.03 134), oklch(0.245 0.04 152));
+  /* Chrome (the bar and the footer): deep green in both themes */
+  --c-chrome: light-dark(oklch(0.25 0.055 157), oklch(0.135 0.02 160));
+  --c-chrome-raised: light-dark(oklch(0.32 0.07 156), oklch(0.215 0.032 160));
+  --c-on-chrome: oklch(0.965 0.02 150);
+  --c-on-chrome-soft: oklch(0.965 0.02 150 / 0.72);
+  --c-chrome-edge: oklch(0.965 0.02 150 / 0.2);
+
+  /* Three opaque layers: the ground, a panel raised on it, a well sunk into a panel */
+  --c-ground: light-dark(oklch(0.925 0.03 152), oklch(0.175 0.022 160));
+  --c-panel: light-dark(oklch(0.985 0.008 152), oklch(0.225 0.028 160));
+  --c-strip: light-dark(oklch(0.955 0.022 152), oklch(0.262 0.035 160));
+  --c-well: light-dark(oklch(0.945 0.022 152), oklch(0.165 0.02 160));
+  --c-wash: light-dark(oklch(0.9 0.045 152), oklch(0.31 0.045 158));
 
   /* Ink */
-  --c-ink: light-dark(oklch(0.24 0.045 152), oklch(0.95 0.035 138));
-  --c-ink-soft: light-dark(oklch(0.38 0.05 152), oklch(0.8 0.045 140));
-  --c-edge: light-dark(oklch(0.24 0.045 152), oklch(0.72 0.07 145));
-  --c-hairline: light-dark(oklch(0.24 0.045 152 / 0.2), oklch(0.95 0.035 138 / 0.18));
+  --c-ink: light-dark(oklch(0.21 0.035 160), oklch(0.95 0.018 150));
+  --c-ink-soft: light-dark(oklch(0.41 0.04 158), oklch(0.78 0.035 152));
+  --c-edge: light-dark(oklch(0.21 0.035 160 / 0.4), oklch(0.95 0.02 150 / 0.34));
+  --c-hairline: light-dark(oklch(0.21 0.035 160 / 0.16), oklch(0.95 0.02 150 / 0.14));
 
-  /* The line, and the action colour that rides it */
-  --c-line: light-dark(oklch(0.6 0.16 148), oklch(0.78 0.17 145));
-  --c-action: light-dark(oklch(0.45 0.115 152), oklch(0.84 0.16 142));
-  --c-action-deep: light-dark(oklch(0.33 0.09 152), oklch(0.62 0.14 145));
-  --c-on-action: light-dark(oklch(0.99 0.01 130), oklch(0.2 0.04 152));
+  /* Green: links, chosen things, success. Signal: a lit LED, a meter's run, the focus ring. */
+  --c-green: light-dark(oklch(0.43 0.125 154), oklch(0.82 0.16 150));
+  --c-green-deep: light-dark(oklch(0.33 0.095 155), oklch(0.66 0.14 150));
+  --c-on-green: light-dark(oklch(0.985 0.01 150), oklch(0.18 0.03 160));
+  --c-signal: light-dark(oklch(0.56 0.18 147), oklch(0.86 0.2 134));
+  --c-led: oklch(0.88 0.21 130);
 
-  /* Deep band (footer): dark in both themes */
-  --c-deep: light-dark(oklch(0.24 0.045 152), oklch(0.36 0.06 152));
-  --c-on-deep: oklch(0.97 0.02 135);
-  --c-line-on-deep: oklch(0.78 0.17 145);
+  /* The key: the one action that matters is the strongest block on the page */
+  --c-key: light-dark(oklch(0.21 0.035 160), oklch(0.965 0.02 150));
+  --c-key-deep: light-dark(oklch(0.1 0.02 160), oklch(0.72 0.035 150));
+  --c-on-key: light-dark(oklch(0.985 0.01 150), oklch(0.18 0.03 160));
 
   /* Signals */
-  --c-works: light-dark(oklch(0.84 0.15 88), oklch(0.82 0.14 88));
-  --c-on-works: oklch(0.25 0.05 88);
-  --c-danger: light-dark(oklch(0.5 0.18 27), oklch(0.8 0.13 27));
-  --c-danger-wash: light-dark(oklch(0.95 0.035 27), oklch(0.32 0.07 27));
-  --c-ok-wash: light-dark(oklch(0.94 0.06 140), oklch(0.33 0.07 150));
+  --c-amber: light-dark(oklch(0.74 0.16 75), oklch(0.82 0.15 82));
+  --c-on-amber: oklch(0.25 0.05 80);
+  --c-danger: light-dark(oklch(0.5 0.19 27), oklch(0.78 0.14 27));
+  --c-danger-wash: light-dark(oklch(0.95 0.035 27), oklch(0.3 0.065 27));
+  --c-ok-wash: light-dark(oklch(0.94 0.055 148), oklch(0.31 0.065 152));
 
-  /*
-    Syntax: like the lines on a metro map, each kind of token rides its own colour.
-    Keywords take Signal Forest; every hue keeps 5:1 on enamel and sunk enamel in both themes.
-  */
-  --c-syn-keyword: var(--c-action);
+  /* Syntax: one hue per kind of token, each at 5:1 or more on a panel and a well in both themes */
+  --c-syn-keyword: var(--c-green);
   --c-syn-string: light-dark(oklch(0.48 0.13 38), oklch(0.8 0.1 45));
   --c-syn-number: light-dark(oklch(0.47 0.13 255), oklch(0.8 0.1 245));
   --c-syn-title: light-dark(oklch(0.46 0.15 330), oklch(0.8 0.11 335));
@@ -48,48 +54,62 @@
   --c-syn-attr: light-dark(oklch(0.49 0.1 75), oklch(0.83 0.1 80));
   --c-syn-comment: var(--c-ink-soft);
 
-  /* Type */
-  --font-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-board: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  /* Type: one variable family, its width axis doing the display work */
+  --font-sans: "Mona Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-code: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --wdth-display: 118%;
 
-  --fs-sm: 0.875rem;
-  --fs-base: 1.0625rem;
-  --fs-md: 1.25rem;
-  --fs-lg: 1.75rem;
-  --fs-xl: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
 
   /* Space: 4px base, used in rem */
   --sp-1: 0.25rem;
   --sp-2: 0.5rem;
   --sp-3: 0.75rem;
   --sp-4: 1rem;
-  --sp-5: 1.5rem;
-  --sp-6: 2rem;
-  --sp-7: 3rem;
-  --sp-8: 4.5rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.75rem;
+  --sp-7: 2.5rem;
+  --sp-8: 4rem;
 
   /* Shape */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
-  --edge: 2px;
+  --radius-xs: 0.1875rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --edge: 1px;
 
-  /* Depth: enamel thickness (hard offset) plus a soft cast shadow */
-  --shadow-cast: 0 1.25rem 2rem -1.25rem
-    light-dark(oklch(0.3 0.06 152 / 0.5), oklch(0.05 0.02 152 / 0.7));
-  --shadow-panel: 0 0.4rem 0 var(--c-field-deep), var(--shadow-cast);
+  /* Depth: opaque layers. A raised thing has a top highlight and a cast; a sunk one an inner shade. */
+  --c-highlight: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.07));
+  --c-cast: light-dark(oklch(0.25 0.05 158 / 0.3), oklch(0 0 0 / 0.6));
+  --shadow-lift:
+    inset 0 1px 0 var(--c-highlight),
+    0 1px 2px light-dark(oklch(0.25 0.05 158 / 0.12), oklch(0 0 0 / 0.4)),
+    0 0.75rem 1.5rem -0.875rem var(--c-cast);
+  --shadow-key:
+    inset 0 1px 0 var(--c-highlight),
+    0 1px 1px light-dark(oklch(0.25 0.05 158 / 0.14), oklch(0 0 0 / 0.4)), 0 2px 0 var(--c-hairline);
+  --shadow-sunk: inset 0 1px 2px light-dark(oklch(0.25 0.05 158 / 0.14), oklch(0 0 0 / 0.5));
+  --shadow-pop:
+    0 1px 2px light-dark(oklch(0.25 0.05 158 / 0.16), oklch(0 0 0 / 0.5)),
+    0 1.25rem 2.5rem -1rem var(--c-cast);
+  --ring: 0 0 0 3px color-mix(in oklch, var(--c-signal) 40%, transparent);
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-quick: 140ms;
-  --dur-base: 280ms;
-  --dur-slow: 640ms;
+  --ease-snap: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --dur-quick: 130ms;
+  --dur-base: 240ms;
+  --dur-slow: 520ms;
 
   /* Layout */
-  --page-max: 78rem;
-  --page-gutter: clamp(1rem, 4vw, 2.5rem);
-  --nav-h: 4.25rem;
+  --page-max: 82rem;
+  --page-gutter: clamp(1rem, 3vw, 2rem);
+  --nav-h: 3.5rem;
 }
 
 :root.light-theme {

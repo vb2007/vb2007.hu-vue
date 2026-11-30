@@ -50,7 +50,9 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
           :class="{ 'gauge__line--some': share > 0 }"
         >
           <span class="gauge__stop gauge__stop--from" />
-          <span class="gauge__rail"><span class="gauge__run" /><span class="gauge__here" /></span>
+          <span class="gauge__rail segbar"
+            ><span class="gauge__run" /><span class="gauge__here"
+          /></span>
           <span class="gauge__stop gauge__stop--to" :class="{ 'gauge__stop--full': share >= 1 }" />
         </div>
         <p class="gauge__scale">
@@ -117,8 +119,8 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
 }
 
 .gauge__used {
-  font-family: var(--font-board);
   font-size: var(--fs-lg);
+  font-stretch: var(--wdth-display);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -126,57 +128,33 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
 
 .gauge__of {
   color: var(--c-ink-soft);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* The quota as a stretch of line: departure ring, the travelled run, where you are, terminus at the quota. */
 .gauge__line {
   --at: calc(var(--share) * 100%);
 
-  display: flex;
-  align-items: center;
+  display: block;
 }
 
 .gauge__stop {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  border: 3px solid var(--c-line);
-  border-radius: 50%;
-  background: var(--c-panel);
-}
-
-.gauge__stop--from {
-  border-color: var(--c-action);
-  background: var(--c-action);
-}
-
-.gauge__stop--to {
-  width: 1.375rem;
-  height: 1.375rem;
-  border-width: 4px;
-}
-
-.gauge__stop--full {
-  border-color: var(--c-danger);
-  background: var(--c-danger);
+  display: none;
 }
 
 .gauge__rail {
-  position: relative;
-  flex: 1;
-  height: 5px;
-  margin: 0 -1px;
-  background: var(--c-hairline);
+  display: block;
+  height: 0.75rem;
 }
 
 .gauge__run {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--at);
-  background: var(--c-line);
+  background: var(--c-signal);
   transform-origin: left;
-  animation: travel var(--dur-slow) var(--ease-out);
+  /* The segments light one after another. */
+  animation: travel var(--dur-slow) steps(16, end);
 }
 
 /* True to scale, except that any use at all shows at least a few pixels of green. */
@@ -185,16 +163,7 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
 }
 
 .gauge__here {
-  position: absolute;
-  top: 50%;
-  left: var(--at);
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 4px solid var(--c-action);
-  border-radius: 50%;
-  background: var(--c-panel);
-  transform: translate(-50%, -50%);
-  animation: arrive var(--dur-slow) var(--ease-out);
+  display: none;
 }
 
 @keyframes travel {
@@ -203,19 +172,18 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
   }
 }
 
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
+/* Full: every segment lit, in red. */
+.gauge__line:has(.gauge__stop--full) .gauge__run {
+  background: var(--c-danger);
 }
 
 .gauge__scale {
   display: flex;
   justify-content: space-between;
   gap: var(--sp-3);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-family: var(--font-code);
+  font-size: var(--fs-xs);
+  font-weight: 500;
   color: var(--c-ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -243,7 +211,7 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
 
 .split__icon {
   grid-area: icon;
-  color: var(--c-action);
+  color: var(--c-ink-soft);
 }
 
 .split__name {
@@ -281,8 +249,9 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
 .split__rail {
   grid-area: bar;
   position: relative;
+  overflow: hidden;
   height: 3px;
-  margin-right: 0.375rem;
+  border-radius: 2px;
   background: var(--c-hairline);
 }
 
@@ -290,20 +259,7 @@ const remaining = computed(() => Math.max(0, props.usage!.quotaBytes - props.usa
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--part) * 100%);
-  background: var(--c-line);
-}
-
-.split__run::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 0;
-  width: 0.625rem;
-  height: 0.625rem;
-  border: 3px solid var(--c-line);
-  border-radius: 50%;
-  background: var(--c-panel);
-  transform: translate(50%, -50%);
+  background: var(--c-signal);
 }
 
 .split__row--empty .split__icon,

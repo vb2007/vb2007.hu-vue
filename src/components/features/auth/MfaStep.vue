@@ -131,10 +131,8 @@ onMounted(() => lead.value?.focus());
 
 .mfa__title,
 .mfa__others-title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-md);
   line-height: 1.1;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
   hyphens: auto;
 }
@@ -192,7 +190,7 @@ onMounted(() => lead.value?.focus());
   padding: 0;
   border: 0;
   background: none;
-  color: var(--c-action);
+  color: var(--c-green);
   font: inherit;
   text-decoration: underline;
   text-decoration-thickness: 0.09em;

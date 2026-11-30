@@ -130,9 +130,9 @@ const change = async (suspended: boolean) => {
   gap: var(--sp-3);
   margin-top: var(--sp-2);
   padding: var(--sp-4);
-  border: var(--edge) solid var(--c-edge);
+  border: var(--edge) solid var(--c-hairline);
   border-radius: var(--radius-md);
-  background: var(--c-panel-sunk);
+  background: var(--c-strip);
   animation: open var(--dur-base) var(--ease-out);
 }
 
@@ -149,12 +149,5 @@ const change = async (suspended: boolean) => {
 .outcome {
   justify-self: stretch;
   margin-top: var(--sp-2);
-}
-
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 </style>

@@ -92,8 +92,8 @@ const confirmWithGithub = async () => {
 </script>
 
 <template>
-  <section v-if="!hasPassword" class="password" aria-labelledby="password-title">
-    <h2 id="password-title" class="password__title">Password</h2>
+  <section v-if="!hasPassword" class="password unit" aria-labelledby="password-title">
+    <h2 id="password-title" class="password__title unit__head">Password</h2>
     <p class="password__note">
       This account has no password yet: you log in with GitHub. Set one to also log in with your
       e-mail address, and to be able to unlink GitHub.
@@ -175,10 +175,7 @@ const confirmWithGithub = async () => {
 }
 
 .password__title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  margin-bottom: var(--sp-1);
 }
 
 .password__note {

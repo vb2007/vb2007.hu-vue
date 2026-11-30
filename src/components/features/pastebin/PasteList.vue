@@ -74,7 +74,7 @@ defineExpose({ refresh: () => goToPage(1) });
       No pastes yet. The ones you create show up here.
     </p>
 
-    <ol v-if="pastes.length" class="pastes" :aria-busy="isLoading || undefined">
+    <ol v-if="pastes.length" class="pastes stagger" :aria-busy="isLoading || undefined">
       <li v-for="paste in pastes" :key="paste._id" class="paste">
         <RouterLink :to="`/pastebin/${paste._id}`" class="paste__preview">
           {{ pastePreview(paste.content) }}
@@ -153,12 +153,12 @@ defineExpose({ refresh: () => goToPage(1) });
 .paste__preview {
   overflow: hidden;
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--c-ink);
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
 }
 
 .paste__meta {

@@ -11,7 +11,7 @@ defineProps<{ title: string; icon: IconName }>();
 
 <template>
   <div class="action">
-    <span class="action__mark"><AppIcon :name="icon" :size="26" /></span>
+    <span class="action__mark"><AppIcon :name="icon" :size="20" /></span>
     <div class="action__main">
       <h3 class="action__name">{{ title }}</h3>
       <p v-if="$slots.default" class="action__note"><slot /></p>
@@ -25,38 +25,33 @@ defineProps<{ title: string; icon: IconName }>();
 .action {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   padding: var(--sp-3) 0;
   border-bottom: var(--edge) solid var(--c-hairline);
+  /* The row measures itself, to put its key under the note when it's narrow. */
+  container-type: inline-size;
 }
 
 .action__mark {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border: var(--edge) solid var(--c-edge);
-  border-radius: var(--radius-sm);
-  background: var(--c-panel-sunk);
-  color: var(--c-action);
+  margin-top: 0.125rem;
+  color: var(--c-ink-soft);
 }
 
 .action__main {
   flex: 1;
   min-width: 0;
   display: grid;
+  /* Name and note on the left, the row's key on the right; whatever it opens takes the full row. */
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-items: start;
-  gap: var(--sp-1);
+  gap: var(--sp-1) var(--sp-4);
 }
 
 .action__name {
-  font-family: var(--font-board);
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  font-size: var(--fs-base);
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 .action__note {
@@ -68,6 +63,29 @@ defineProps<{ title: string; icon: IconName }>();
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
+}
+.action__main > :deep(*) {
+  grid-column: 1 / -1;
+}
+
+.action__main > .action__name,
+.action__main > .action__note {
+  grid-column: 1;
+}
+
+.action__main > .action__keys {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-self: end;
+}
+
+@container (max-width: 34rem) {
+  .action__main > .action__keys {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: var(--sp-1);
+  }
 }
 </style>

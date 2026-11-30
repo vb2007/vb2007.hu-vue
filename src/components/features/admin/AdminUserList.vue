@@ -93,7 +93,7 @@ onMounted(() => {
       <p v-else class="note">No accounts yet.</p>
     </div>
 
-    <ol v-if="users.length" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="users.length" class="rows stagger" :aria-busy="isLoading || undefined">
       <AdminUserRow
         v-for="user in users"
         :key="user.id"

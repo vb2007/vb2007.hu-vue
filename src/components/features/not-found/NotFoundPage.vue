@@ -36,7 +36,7 @@ const tools = TOOLS_LINE.stops.filter((stop) => stop.id !== "home" && stop.statu
 :slotted(.path) {
   unicode-bidi: isolate;
   font-family: var(--font-code);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }

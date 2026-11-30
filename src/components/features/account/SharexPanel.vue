@@ -206,74 +206,77 @@ onBeforeUnmount(() => {
       </ul>
     </ApiKeyTokenPanel>
 
-    <template v-if="isLoggedIn">
-      <!-- Gone while a token is on show, so the steps it leads to come right under it. -->
-      <template v-if="!created">
-        <p class="intro">
-          Send screenshots, files, text and links from ShareX on Windows to your account.
-          Screenshots, files and text sent with ShareX are public, and anyone can find them without
-          their link. Don't send anything private with it.
-        </p>
-        <p class="intro">
-          Setting it up creates an API key named “{{ Sharex.keyName }}” that can add, change and
-          delete your uploads and pastes, and add and delete your short links, and nothing else on
-          your account. It also downloads three uploader files with its token in them. Creating the
-          key mails you a security notice.
-          {{ Messages.Sharex.keyLifetime(Limits.ApiKeys.expiryDefaultDays) }}
-        </p>
-      </template>
-      <StatusMessage v-if="oauthError" tone="error">{{ oauthError }}</StatusMessage>
-      <StatusMessage v-if="notice" tone="info">{{ notice }}</StatusMessage>
-
-      <!-- Not while a token is on show: another run would make a second key and replace it. -->
-      <template v-if="!created">
-        <div v-if="full" class="cap">
-          <p ref="capLine" class="intro" tabindex="-1">
-            {{ Messages.ApiKeys.atCap(Limits.ApiKeys.perAccount) }}
+    <div v-if="isLoggedIn" class="sharex">
+      <div class="sharex__setup">
+        <!-- Gone while a token is on show, so the steps it leads to come right under it. -->
+        <template v-if="!created">
+          <p class="intro">
+            Send screenshots, files, text and links from ShareX on Windows to your account.
+            Screenshots, files and text sent with ShareX are public, and anyone can find them
+            without their link. Don't send anything private with it.
           </p>
-          <BaseButton to="/account/api-keys" size="sm" variant="secondary">
-            Manage API keys <AppIcon name="arrow" :size="16" />
+          <p class="intro">
+            Setting it up creates an API key named “{{ Sharex.keyName }}” that can add, change and
+            delete your uploads and pastes, and add and delete your short links, and nothing else on
+            your account. It also downloads three uploader files with its token in them. Creating
+            the key mails you a security notice.
+            {{ Messages.Sharex.keyLifetime(Limits.ApiKeys.expiryDefaultDays) }}
+          </p>
+        </template>
+        <StatusMessage v-if="oauthError" tone="error">{{ oauthError }}</StatusMessage>
+        <StatusMessage v-if="notice" tone="info">{{ notice }}</StatusMessage>
+
+        <!-- Not while a token is on show: another run would make a second key and replace it. -->
+        <template v-if="!created">
+          <div v-if="full" class="cap">
+            <p ref="capLine" class="intro" tabindex="-1">
+              {{ Messages.ApiKeys.atCap(Limits.ApiKeys.perAccount) }}
+            </p>
+            <BaseButton to="/account/api-keys" size="sm" variant="secondary">
+              Manage API keys <AppIcon name="arrow" :size="16" />
+            </BaseButton>
+          </div>
+          <ReauthForm
+            v-else-if="confirming"
+            :send="send"
+            submit-label="Create key"
+            busy-label="Creating"
+            hint="Confirms it's you. The key's token then shows only once, and the three files download with it."
+            :github-return="PATH"
+            @cancel="cancel"
+          />
+          <BaseButton v-else ref="opener" class="open" @click="start">
+            <AppIcon name="download" :size="18" /> Set up ShareX
           </BaseButton>
-        </div>
-        <ReauthForm
-          v-else-if="confirming"
-          :send="send"
-          submit-label="Create key"
-          busy-label="Creating"
-          hint="Confirms it's you. The key's token then shows only once, and the three files download with it."
-          :github-return="PATH"
-          @cancel="cancel"
-        />
-        <BaseButton v-else ref="opener" class="open" @click="start">
-          <AppIcon name="download" :size="18" /> Set up ShareX
-        </BaseButton>
-      </template>
-
-      <h2 class="title">In ShareX</h2>
-      <ol class="steps">
-        <li>
-          Import the three .sxcu files: double-click each, or in ShareX open Destinations → Custom
-          uploader settings → Import.
-        </li>
-        <li>
-          Under Destinations, pick the uploader for each slot:
-          <dl class="slots">
-            <div v-for="each in slots" :key="each.slot" class="slots__row">
-              <dt>{{ each.slot }}</dt>
-              <dd>{{ each.name }}</dd>
-            </div>
-          </dl>
-          <p class="warning">
-            <AppIcon name="alert" :size="18" />
-            <span
-              >Set all four: a slot left on another uploader makes ShareX fail with “Unsupported
-              request format JSON”.</span
-            >
-          </p>
-        </li>
-        <li>Try each one with Test in Custom uploader settings.</li>
-      </ol>
-    </template>
+        </template>
+      </div>
+      <div class="sharex__steps">
+        <h2 class="title">In ShareX</h2>
+        <ol class="steps">
+          <li>
+            Import the three .sxcu files: double-click each, or in ShareX open Destinations → Custom
+            uploader settings → Import.
+          </li>
+          <li>
+            Under Destinations, pick the uploader for each slot:
+            <dl class="slots">
+              <div v-for="each in slots" :key="each.slot" class="slots__row">
+                <dt>{{ each.slot }}</dt>
+                <dd>{{ each.name }}</dd>
+              </div>
+            </dl>
+            <p class="warning">
+              <AppIcon name="alert" :size="18" />
+              <span
+                >Set all four: a slot left on another uploader makes ShareX fail with “Unsupported
+                request format JSON”.</span
+              >
+            </p>
+          </li>
+          <li>Try each one with Test in Custom uploader settings.</li>
+        </ol>
+      </div>
+    </div>
 
     <div v-else class="gate">
       <StatusMessage v-if="oauthError" tone="error">{{ oauthError }}</StatusMessage>
@@ -292,6 +295,34 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Setting it up on the left, what to do in ShareX on the right; one column when narrow. */
+.sharex,
+.sharex__setup,
+.sharex__steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-content: start;
+}
+
+.sharex__setup:empty {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .sharex:has(.sharex__setup:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--sp-7);
+  }
+}
+
+.sharex__steps {
+  padding: var(--sp-4);
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-md);
+  background: var(--c-strip);
+}
+
 .intro,
 .note {
   font-size: var(--fs-sm);
@@ -307,16 +338,15 @@ onBeforeUnmount(() => {
   list-style: none;
 }
 
-/* File names as they're saved, not uppercased like a label; one word, which breaks anywhere rather
-   than widening the panel at 320 px. */
+/* File names as they're saved, in the code face; one word, which breaks anywhere rather than
+   widening the panel at 320 px. */
 .downloads :deep(.btn) {
   max-width: 100%;
   justify-content: flex-start;
   text-align: start;
   font-family: var(--font-code);
-  font-size: var(--fs-sm);
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: var(--fs-xs);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -332,10 +362,8 @@ onBeforeUnmount(() => {
 
 /* The account board's section headings. */
 .title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  font-size: var(--fs-md);
+  line-height: 1.2;
 }
 
 .steps {
@@ -346,13 +374,19 @@ onBeforeUnmount(() => {
 }
 
 .steps ::marker {
-  font-weight: 700;
+  font-family: var(--font-code);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-ink-soft);
 }
 
 /* Slot, then its uploader, a line each on a hairline divider; stacked when they don't fit. */
 .slots {
   display: grid;
   margin: var(--sp-2) 0 0;
+  border: var(--edge) solid var(--c-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--c-panel);
 }
 
 .slots__row {
@@ -360,8 +394,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 var(--sp-4);
-  padding: var(--sp-2) 0;
-  border-bottom: var(--edge) solid var(--c-hairline);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 .slots dt {
@@ -370,6 +403,8 @@ onBeforeUnmount(() => {
 
 .slots dd {
   margin: 0;
+  font-family: var(--font-code);
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -397,5 +432,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-3);
+}
+.slots__row + .slots__row {
+  border-top: var(--edge) solid var(--c-hairline);
 }
 </style>

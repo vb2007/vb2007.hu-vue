@@ -12,7 +12,7 @@ withDefaults(defineProps<{ width?: "wide" | "medium" | "narrow" }>(), { width: "
 .page {
   width: 100%;
   margin: 0 auto;
-  padding: var(--sp-7) var(--page-gutter) 0;
+  padding: var(--sp-6) var(--page-gutter) 0;
 }
 
 .page--wide {
@@ -20,10 +20,10 @@ withDefaults(defineProps<{ width?: "wide" | "medium" | "narrow" }>(), { width: "
 }
 
 .page--medium {
-  max-width: 60rem;
+  max-width: 62rem;
 }
 
 .page--narrow {
-  max-width: 34rem;
+  max-width: 32rem;
 }
 </style>

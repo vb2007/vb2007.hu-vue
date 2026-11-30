@@ -145,7 +145,7 @@ onMounted(load);
       <p v-else class="note">No short links yet.</p>
     </div>
 
-    <ol v-if="rows.length" ref="list" class="rows" :aria-busy="isLoading || undefined">
+    <ol v-if="rows.length" ref="list" class="rows stagger" :aria-busy="isLoading || undefined">
       <li v-for="link in rows" :key="link.shortenedUrl" class="row">
         <RouterLink
           :to="{ name: 'redirect-preview', params: { code: link.shortenedUrl } }"
@@ -273,13 +273,13 @@ onMounted(load);
   font-size: var(--fs-base);
   font-weight: 600;
   color: var(--c-ink);
-  text-decoration-color: var(--c-line);
+  text-decoration-color: var(--c-signal);
   overflow-wrap: anywhere;
 }
 
 .row__code:focus-visible {
-  outline: 3px solid var(--c-line);
-  outline-offset: 3px;
+  outline: 2px solid var(--c-signal);
+  outline-offset: 2px;
 }
 
 /* The code leads to its target: a stretch of route green, then the address on one line. */
@@ -296,7 +296,7 @@ onMounted(load);
 
 .row__arrow {
   flex: none;
-  color: var(--c-line);
+  color: var(--c-signal);
 }
 
 .row__url {

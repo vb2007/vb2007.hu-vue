@@ -340,10 +340,8 @@ const mfa = computed(() => {
 }
 
 .part__title {
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-md);
   line-height: 1.1;
-  text-transform: uppercase;
 }
 
 .storage,
