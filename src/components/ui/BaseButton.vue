@@ -119,7 +119,8 @@ withDefaults(
   box-shadow: none;
 }
 
-.btn--primary:hover:not(:disabled, .btn--blocked) {
+/* Not an armed or refused key: its red stays red under the pointer. */
+.btn--primary:hover:not(:disabled, .btn--blocked, .btn--error) {
   --btn-bg: color-mix(in oklch, var(--c-key), var(--c-green) 22%);
 }
 
@@ -176,12 +177,6 @@ withDefaults(
   margin-block: -1em;
   margin-right: calc(var(--sp-2) - 0.25em);
   vertical-align: middle;
-}
-
-/* An icon after the label (an arrow) keeps its gap on the other side. */
-.btn__label > :deep(svg:last-child:not(:first-child)) {
-  margin-right: 0;
-  margin-left: calc(var(--sp-2) - 0.25em);
 }
 
 .btn--loading {
