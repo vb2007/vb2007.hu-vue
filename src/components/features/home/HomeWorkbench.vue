@@ -167,9 +167,17 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   }
 }
 
-/* A paste gets most of the screen to write in. */
+/* A paste gets a page to write in: on a phone most of the screen, on a desktop the height the bar,
+   the card's other parts (an error line included) and the footer leave, so the footer stays in
+   view. Its 8 rows are the least it gets. `svh`, so a tablet's URL bar doesn't resize it. */
 .bench--paste :deep(textarea) {
   min-height: clamp(14rem, 54vh, 40rem);
+}
+
+@media (min-width: 62rem) {
+  .bench--paste :deep(textarea) {
+    min-height: min(100svh - 34.5rem, 40rem);
+  }
 }
 
 .bench__foot {
