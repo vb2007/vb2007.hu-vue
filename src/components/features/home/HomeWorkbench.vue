@@ -159,10 +159,11 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   padding-block: var(--sp-7);
 }
 
-/* On a short desktop window the dropzone gives up some of that padding, so the footer stays in view. */
+/* On a short desktop window the dropzone's padding is what the bar, the card's other parts and the
+   footer leave (about 44rem, split over its top and bottom), so the footer stays in view. */
 @media (min-width: 62rem) {
   .bench--upload :deep(.dropzone) {
-    padding-block: clamp(var(--sp-2), 48dvh - 21rem, var(--sp-7));
+    padding-block: clamp(var(--sp-2), 50svh - 22rem, var(--sp-7));
   }
 }
 
