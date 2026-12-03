@@ -160,14 +160,15 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
 }
 
 /* A paste gets a page to write in: on a phone most of the screen, on a desktop the height the bar,
-   the card's other parts and the footer leave (about 34rem), so the footer stays in view. */
+   the card's other parts (an error line included) and the footer leave, so the footer stays in
+   view. Its 8 rows are the least it gets. `svh`, so a tablet's URL bar doesn't resize it. */
 .bench--paste :deep(textarea) {
   min-height: clamp(14rem, 54vh, 40rem);
 }
 
 @media (min-width: 62rem) {
   .bench--paste :deep(textarea) {
-    min-height: clamp(12rem, 100dvh - 34rem, 40rem);
+    min-height: min(100svh - 34.5rem, 40rem);
   }
 }
 
