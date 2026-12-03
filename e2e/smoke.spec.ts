@@ -30,6 +30,28 @@ test("home is one card that becomes the picked tool", async ({ page }) => {
   await expect(page.getByText("Only logged-in users can upload files.")).toBeVisible();
 });
 
+// The paste card's text area takes the height left over, so on a desktop the footer stays in view
+// like it does for the other tools (#406).
+for (const [width, height] of [
+  [1366, 768],
+  [1920, 1080]
+] as const) {
+  test(`home's paste card leaves the footer in view at ${width}x${height}`, async ({
+    page,
+    api,
+    isMobile
+  }) => {
+    test.skip(isMobile, "a desktop window");
+    api.loggedInAs();
+    await page.setViewportSize({ width, height });
+    await page.goto("/?tool=paste");
+
+    await expect(page.getByLabel("Text")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Your pastes" })).toBeVisible();
+    await expect(page.locator("footer")).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test("the navbar keeps every tool, the integrations and the account one click away", async ({
   page,
   api,
