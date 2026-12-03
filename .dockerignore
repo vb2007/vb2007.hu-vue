@@ -1,5 +1,6 @@
-# Build context is just what `npm ci` + `vite build` need.
+# Build context is just what `yarn install` + `vite build` need.
 node_modules
+.yarn
 dist
 dist-ssr
 coverage

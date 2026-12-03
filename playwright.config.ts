@@ -13,7 +13,7 @@ function workersFrom(value: string | undefined): number | string | undefined {
 // In CI the build job's dist/ artifact is served as-is (built against the real API URL, which the
 // e2e api fixture intercepts anyway). Locally the app is built first, against a host that can never
 // resolve, so a request the fixture forgot to mock fails instead of reaching a real server.
-const serve = `npx vite preview --port ${PORT} --strictPort`;
+const serve = `yarn vite preview --port ${PORT} --strictPort`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -49,7 +49,7 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } }
   ],
   webServer: {
-    command: isCI ? serve : `npm run build-only && ${serve}`,
+    command: isCI ? serve : `yarn build-only && ${serve}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     timeout: isCI ? 300_000 : 120_000,

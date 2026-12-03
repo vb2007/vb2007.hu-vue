@@ -28,6 +28,8 @@ permissions:
 
 env:
   NODE_VERSION: "22"
+  # Corepack downloads the pinned Yarn on first use; never stop to ask.
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -43,15 +45,23 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      # Corepack ships with Node and runs the Yarn version pinned in package.json. Its shims go to
+      # this job's own temp dir: setup-node's toolcache may be shared and not writable by the runner.
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --immutable
 
       - name: Typecheck
         id: typecheck
         run: |
           SECONDS=0
           set +e
-          npm run type-check > "$RUNNER_TEMP/typecheck.log" 2>&1
+          yarn type-check > "$RUNNER_TEMP/typecheck.log" 2>&1
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           echo "duration=$SECONDS" >> "$GITHUB_OUTPUT"
           set -e
@@ -115,15 +125,21 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --immutable
 
       - name: Lint
         id: lint
         run: |
           SECONDS=0
           set +e
-          npm run lint:check > "$RUNNER_TEMP/lint.log" 2>&1
+          yarn lint:check > "$RUNNER_TEMP/lint.log" 2>&1
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           echo "duration=$SECONDS" >> "$GITHUB_OUTPUT"
           set -e
@@ -183,15 +199,21 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --immutable
 
       - name: Format
         id: format
         run: |
           SECONDS=0
           set +e
-          npm run format:check > "$RUNNER_TEMP/format.log" 2>&1
+          yarn format:check > "$RUNNER_TEMP/format.log" 2>&1
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           echo "duration=$SECONDS" >> "$GITHUB_OUTPUT"
           set -e
@@ -251,8 +273,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --immutable
 
       # There's no .env in CI. The value only gets baked into the bundle as
       # the API base URL; e2e intercepts every cross-origin request by path,
@@ -264,7 +292,7 @@ jobs:
         run: |
           SECONDS=0
           set +e
-          npm run build-only > "$RUNNER_TEMP/build.log" 2>&1
+          yarn build-only > "$RUNNER_TEMP/build.log" 2>&1
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           echo "duration=$SECONDS" >> "$GITHUB_OUTPUT"
           set -e
@@ -335,8 +363,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --immutable
 
       # The exit code is captured rather than failing the step right away, so
       # the coverage report below still gets written and uploaded when a test
@@ -345,7 +379,7 @@ jobs:
         id: vitest
         run: |
           set +e
-          npx vitest run --coverage --reporter=default --reporter=junit \
+          yarn vitest run --coverage --reporter=default --reporter=junit \
             --outputFile.junit=reports/junit-unit-tests-${{ github.run_number }}.xml
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           set -e
@@ -416,8 +450,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --immutable
 
       - name: Download dist
         uses: actions/download-artifact@v8
@@ -435,7 +475,7 @@ jobs:
               exit 0
             fi
           done
-          npx playwright install chromium
+          yarn playwright install chromium
 
       # Fail once, clearly, instead of one identical launch error per test: Playwright's own
       # download needs system libraries (libnspr4, libnss3, ...) that a bare-metal runner may lack.
@@ -450,7 +490,7 @@ jobs:
                 process.exit(1);
               });
           " || {
-            echo "::error title=No launchable Chromium on this runner::Install one on the runner host (e.g. 'sudo apt-get install -y chromium'; this job then picks it up from PATH), or its shared libraries ('sudo npx playwright install-deps chromium')."
+            echo "::error title=No launchable Chromium on this runner::Install one on the runner host (e.g. 'sudo apt-get install -y chromium'; this job then picks it up from PATH), or its shared libraries ('yarn playwright install-deps chromium', which asks for sudo)."
             exit 1
           }
 
@@ -464,7 +504,7 @@ jobs:
           echo "vite preview will listen on port $port"
 
       - name: Run e2e tests
-        run: npx playwright test
+        run: yarn playwright test
         env:
           CI: "true"
           E2E_JUNIT: reports/junit-e2e-${{ github.run_number }}.xml
@@ -507,9 +547,15 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Enable Corepack
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          corepack enable --install-directory "$RUNNER_TEMP/corepack"
+          echo "$RUNNER_TEMP/corepack" >> "$GITHUB_PATH"
+
       - name: Install report generator dependencies
         working-directory: .github/scripts
-        run: npm ci
+        run: yarn install --immutable
 
       - name: Download JUnit artifacts
         uses: actions/download-artifact@v8
