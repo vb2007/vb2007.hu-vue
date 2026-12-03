@@ -54,7 +54,8 @@ const toggleTheme = () => {
 
 /*
  * Two icons stacked in a column, each centred in a slot as tall as the button's inside, so the
- * theme slides the right one into the window by exactly one slot.
+ * theme slides the right one into the window by exactly one slot. That holds only while the
+ * button's `place-items` starts the column at the top: `center` or `stretch` would break it.
  */
 .toggle__icon {
   display: grid;

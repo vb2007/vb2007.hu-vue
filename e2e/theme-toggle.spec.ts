@@ -19,9 +19,13 @@ test("the theme toggle centres its icon in both themes", async ({ page, isMobile
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
 
   const toDark = page.getByRole("button", { name: "Switch to dark theme" });
-  await expect.poll(() => offCentre(toDark, toDark.locator("svg").first())).toBeLessThanOrEqual(1);
+  await expect
+    .poll(() => offCentre(toDark, toDark.locator("svg").first()))
+    .toBeLessThanOrEqual(0.5);
 
   await toDark.click();
   const toLight = page.getByRole("button", { name: "Switch to light theme" });
-  await expect.poll(() => offCentre(toLight, toLight.locator("svg").last())).toBeLessThanOrEqual(1);
+  await expect
+    .poll(() => offCentre(toLight, toLight.locator("svg").last()))
+    .toBeLessThanOrEqual(0.5);
 });
