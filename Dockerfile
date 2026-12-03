@@ -4,6 +4,7 @@
 FROM node:22.22-alpine AS build
 WORKDIR /app
 
+# Add .yarn/patches or .yarn/plugins here once the project has any: the install runs before `COPY . .`.
 COPY package.json yarn.lock .yarnrc.yml ./
 # Corepack (bundled with Node) fetches the Yarn version pinned in package.json's packageManager.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
