@@ -312,7 +312,7 @@ Depth is physical and opaque: three layers (ground, panel, well), a 1px top high
 
 ## Shapes
 
-Corners are small and get smaller with the part: 0.625rem for a unit panel, 0.5rem for a menu, the result slip and the dropzone, 0.375rem for keys, fields and messages, 0.1875rem for label tape and checkboxes. LEDs are the only circles (0.5rem). Every border is 1px: an edge on controls, a hairline on panels and between rows. A dashed 1.5px border means a drop target and nothing else. Meters are cut into segments with a 2px gap by a mask, not drawn as rounded pills.
+Corners are small and get smaller with the part: 0.625rem for a unit panel, 0.5rem for a menu, the result slip and the dropzone, 0.375rem for keys, fields and messages, 0.1875rem for label tape and checkboxes. LEDs are the only circles (0.5rem). Every border is 1px: an edge on controls, a hairline on panels and between rows. An off LED's ring is a 2px border (`--led-edge`). A dashed 1.5px border means a drop target and nothing else. Meters are cut into segments with a 2px gap by a mask, not drawn as rounded pills.
 
 ## Components
 
@@ -346,7 +346,7 @@ A sunk track with keys in it; the chosen key is the one raised out of it, on the
 
 ### State: LED, pill, message
 
-- **LED** (`.led`): a 0.5rem dot. Lit is Signal Green (lime on chrome), off is a hollow ring, busy is amber and pulses, fault is red.
+- **LED** (`.led`): a 0.5rem dot. Lit is Signal Green (lime on chrome), off is a hollow ring (a 2px border, never an inset shadow, which some Gecko versions draw off-centre), busy is amber and pulses, fault is red.
 - **Status pill** (`StatusPill.vue`) and row badges: an LED and its word.
 - **Message** (`StatusMessage.vue`): an icon and text on a wash (success, error) or a well (info), with a border in its own colour. It drops in.
 

@@ -246,12 +246,12 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--c-ink-soft);
+  border: var(--led-edge) solid var(--c-ink-soft);
 }
 
 .stops__row--reached .stops__ring {
+  border: 0;
   background: var(--c-signal);
-  box-shadow: none;
 }
 
 .mail--full .stops__row--reached .stops__ring {

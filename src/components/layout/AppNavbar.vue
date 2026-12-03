@@ -88,7 +88,7 @@ watch(() => route.fullPath, closeMenu);
       <div id="site-menu" class="bar__menu" :class="{ 'bar__menu--open': isMenuOpen }">
         <nav class="bar__tools" aria-label="Tools">
           <RouterLink v-for="stop in tools" :key="stop.id" :to="stop.to" class="bar__link">
-            <span class="led bar__led" aria-hidden="true" />{{ stop.label }}
+            <span class="led led--off bar__led" aria-hidden="true" />{{ stop.label }}
           </RouterLink>
           <NavMenu label="Integrations" :current="inIntegrations">
             <RouterLink v-for="stop in integrations" :key="stop.id" :to="stop.to">
@@ -106,7 +106,7 @@ watch(() => route.fullPath, closeMenu);
               :to="AdminPaths.overview"
               :aria-current="adminCurrent"
             >
-              <span class="led bar__led" aria-hidden="true" />Admin
+              <span class="led led--off bar__led" aria-hidden="true" />Admin
             </RouterLink>
             <NavMenu label="Account" align="end" :current="inAccount">
               <template #label>
@@ -246,11 +246,11 @@ a.bar__link:hover {
 }
 
 .bar__led {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--c-on-chrome-soft);
+  border-color: var(--c-on-chrome-soft);
 }
 
 .bar__link[aria-current] .bar__led {
+  border-width: 0;
   background: var(--c-led);
   box-shadow: none;
 }

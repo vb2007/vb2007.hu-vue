@@ -62,6 +62,6 @@ withDefaults(defineProps<{ tone?: "ok" | "danger" | "muted"; icon?: IconName }>(
 
 .pill--muted::before {
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
+  border: var(--led-edge) solid currentColor;
 }
 </style>
