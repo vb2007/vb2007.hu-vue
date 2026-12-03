@@ -31,10 +31,12 @@ test("home is one card that becomes the picked tool", async ({ page }) => {
 });
 
 // The upload card's dropzone gives up some padding on a short desktop window, so the footer stays
-// in view like it does for Shorten (#410).
+// in view like it does for Shorten (#410); a shorter one, a maximised laptop browser, also gives up
+// the space around the card (#413).
 for (const [width, height] of [
   [1366, 768],
-  [1280, 720]
+  [1280, 720],
+  [1366, 650]
 ] as const) {
   test(`home's upload card leaves the footer in view at ${width}x${height}`, async ({
     page,
@@ -54,10 +56,11 @@ for (const [width, height] of [
 }
 
 // The paste card's text area takes the height left over, so on a desktop the footer stays in view
-// like it does for the other tools (#406).
+// like it does for the other tools (#406), down to a maximised laptop browser's window (#413).
 for (const [width, height] of [
   [1366, 768],
-  [1920, 1080]
+  [1920, 1080],
+  [1366, 650]
 ] as const) {
   test(`home's paste card leaves the footer in view at ${width}x${height}`, async ({
     page,

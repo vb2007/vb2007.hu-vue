@@ -124,6 +124,21 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
+/* A maximised laptop browser (about 640px to 720px tall) has the paste and upload cards at their
+   least, so the card takes the room around it: the page's padding (--sp-6, PageSection.vue) and the
+   footer's margin (--sp-7, AppFooter.vue) shrink to --sp-4, and the head slims. Above 40rem, half the extra height goes back above the card, so it
+   meets the usual gap at 45rem. Every tool, so the switch doesn't jump. */
+@media (min-width: 62rem) and (max-height: 45rem) {
+  .bench {
+    margin-top: calc(var(--sp-4) - var(--sp-6) + max(0rem, 50svh - 20rem));
+    margin-bottom: calc(var(--sp-4) - var(--sp-7));
+  }
+
+  .bench__head {
+    padding-block: var(--sp-2);
+  }
+}
+
 .bench__switch :deep(.segment__key) {
   min-height: 2.375rem;
   padding-inline: var(--sp-5);
