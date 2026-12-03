@@ -159,9 +159,16 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   padding-block: var(--sp-7);
 }
 
-/* A paste gets most of the screen to write in. */
+/* A paste gets a page to write in: on a phone most of the screen, on a desktop the height the bar,
+   the card's other parts and the footer leave (about 34rem), so the footer stays in view. */
 .bench--paste :deep(textarea) {
   min-height: clamp(14rem, 54vh, 40rem);
+}
+
+@media (min-width: 62rem) {
+  .bench--paste :deep(textarea) {
+    min-height: clamp(12rem, 100dvh - 34rem, 40rem);
+  }
 }
 
 .bench__foot {
