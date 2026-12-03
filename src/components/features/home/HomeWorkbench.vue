@@ -159,6 +159,13 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   padding-block: var(--sp-7);
 }
 
+/* On a short desktop window the dropzone gives up some of that padding, so the footer stays in view. */
+@media (min-width: 62rem) {
+  .bench--upload :deep(.dropzone) {
+    padding-block: clamp(var(--sp-2), 48dvh - 21rem, var(--sp-7));
+  }
+}
+
 /* A paste gets most of the screen to write in. */
 .bench--paste :deep(textarea) {
   min-height: clamp(14rem, 54vh, 40rem);
