@@ -278,7 +278,7 @@ A page is a sticky bar, one centred column and a footer. Spacing is a 4px scale 
 
 - **Page widths** (`PageSection.vue`): wide 82rem (lists, workspaces, admin), medium 62rem, narrow 32rem (login, register, single forms). The gutter is `clamp(1rem, 3vw, 2rem)`.
 - **The bar** (`AppNavbar.vue`): sticky, 3.5rem tall, as wide as the wide page. Below 60rem its keys fold into a drawer that drops from under the bar, where each key is 2.75rem tall and a group opens in place.
-- **Home** (`HomeWorkbench.vue`): one centred card. It is 42rem wide for Shorten, 50rem for Upload and 72rem for Paste, and travels between the sizes when the switch changes. Its controls are a size larger than on the tool pages.
+- **Home** (`HomeWorkbench.vue`): one centred card. It is 42rem wide for Shorten, 50rem for Upload and 72rem for Paste, and travels between the sizes when the switch changes. Its controls are a size larger than on the tool pages. Paste's text area is most of a phone's screen; from 62rem it takes the height the bar, the card and the footer leave, so the footer stays in view as it does for the other tools.
 - **Tool pages**: from 62rem a workspace of two columns, the composer beside its list, with the composer sticky. The list is the wider column for Shorten and Upload, the composer for Pastebin. Below 62rem they stack, composer first.
 - **Account page** (`AccountPanel.vue`): two columns of unit panels from 62rem, one column below.
 - **Rows**: a row measures its own panel with a container query, not the window. In a wide panel the name and note sit on the left and the key on the right; in a narrow one (about 30rem) the key moves under the note.
