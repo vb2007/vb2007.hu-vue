@@ -22,11 +22,12 @@ const toggleTheme = () => {
 
 <style scoped>
 .toggle {
+  --side: 2.25rem;
   display: grid;
   place-items: start center;
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--side);
+  height: var(--side);
   padding: 0;
   border: var(--edge) solid var(--c-chrome-edge);
   border-radius: var(--radius-sm);
@@ -51,15 +52,18 @@ const toggleTheme = () => {
   outline-color: var(--c-led);
 }
 
-/* Two icons stacked in a column; the theme slides the right one into the window. */
+/*
+ * Two icons stacked in a column, each centred in a slot as tall as the button's inside, so the
+ * theme slides the right one into the window by exactly one slot.
+ */
 .toggle__icon {
   display: grid;
-  gap: 1.5rem;
-  transform: translateY(0.4375rem);
+  grid-auto-rows: calc(var(--side) - 2 * var(--edge));
+  place-items: center;
   transition: transform var(--dur-slow) var(--ease-out);
 }
 
 .toggle__icon--dark {
-  transform: translateY(-2.1875rem);
+  transform: translateY(-50%);
 }
 </style>
