@@ -159,6 +159,14 @@ onBeforeUnmount(() => window.removeEventListener("dragenter", onDragenter));
   padding-block: var(--sp-7);
 }
 
+/* On a short desktop window the dropzone's padding is what the bar, the card's other parts and the
+   footer leave (about 44rem, split over its top and bottom), so the footer stays in view. */
+@media (min-width: 62rem) {
+  .bench--upload :deep(.dropzone) {
+    padding-block: clamp(var(--sp-2), 50svh - 22rem, var(--sp-7));
+  }
+}
+
 /* A paste gets a page to write in: on a phone most of the screen, on a desktop the height the bar,
    the card's other parts (an error line included) and the footer leave, so the footer stays in
    view. Its 8 rows are the least it gets. `svh`, so a tablet's URL bar doesn't resize it. */
