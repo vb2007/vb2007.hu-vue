@@ -258,6 +258,15 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
   background: var(--c-danger);
 }
 
+/* Forced colours paint the transparent border over the fill, so a reached stop keeps its own dot. */
+@media (forced-colors: active) {
+  .stops__row--reached .stops__ring {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+}
+
 .stops__count {
   font-family: var(--font-code);
   font-size: var(--fs-sm);

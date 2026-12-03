@@ -260,6 +260,15 @@ a.bar__link:hover {
   background: var(--c-led);
 }
 
+/* Forced colours paint the transparent border over the fill, so the lit LED keeps its own dot. */
+@media (forced-colors: active) {
+  .bar__link[aria-current] .bar__led {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+}
+
 /* Register: the bar's one key, light on the chrome. */
 .bar__link--key,
 a.bar__link--key:hover {
