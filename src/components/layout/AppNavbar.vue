@@ -88,7 +88,7 @@ watch(() => route.fullPath, closeMenu);
       <div id="site-menu" class="bar__menu" :class="{ 'bar__menu--open': isMenuOpen }">
         <nav class="bar__tools" aria-label="Tools">
           <RouterLink v-for="stop in tools" :key="stop.id" :to="stop.to" class="bar__link">
-            <span class="led led--off bar__led" aria-hidden="true" />{{ stop.label }}
+            <span class="led bar__led" aria-hidden="true" />{{ stop.label }}
           </RouterLink>
           <NavMenu label="Integrations" :current="inIntegrations">
             <RouterLink v-for="stop in integrations" :key="stop.id" :to="stop.to">
@@ -106,7 +106,7 @@ watch(() => route.fullPath, closeMenu);
               :to="AdminPaths.overview"
               :aria-current="adminCurrent"
             >
-              <span class="led led--off bar__led" aria-hidden="true" />Admin
+              <span class="led bar__led" aria-hidden="true" />Admin
             </RouterLink>
             <NavMenu label="Account" align="end" :current="inAccount">
               <template #label>
@@ -245,14 +245,19 @@ a.bar__link:hover {
   color: var(--c-on-chrome);
 }
 
+/* The ring keeps its width when lit and fades to transparent over the lime, which paints under it. */
 .bar__led {
-  border-color: var(--c-on-chrome-soft);
+  border: var(--led-edge) solid var(--c-on-chrome-soft);
+  background: transparent;
+  box-shadow: none;
+  transition:
+    background-color var(--dur-base) ease,
+    border-color var(--dur-base) ease;
 }
 
 .bar__link[aria-current] .bar__led {
-  border-width: 0;
+  border-color: transparent;
   background: var(--c-led);
-  box-shadow: none;
 }
 
 /* Register: the bar's one key, light on the chrome. */

@@ -143,17 +143,15 @@ svg {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  border: 0 solid var(--c-ink-soft);
   background: var(--c-signal);
   box-shadow: inset 0 -1px 1px oklch(0 0 0 / 0.18);
   transition:
     background-color var(--dur-base) ease,
-    border-width var(--dur-base) ease,
     box-shadow var(--dur-base) ease;
 }
 
 .led--off {
-  border-width: var(--led-edge);
+  border: var(--led-edge) solid var(--c-ink-soft);
   background: transparent;
   box-shadow: none;
 }

@@ -250,7 +250,7 @@ const resetsAt = computed(() => formatTime(props.budget.resetsAt));
 }
 
 .stops__row--reached .stops__ring {
-  border: 0;
+  border-color: transparent;
   background: var(--c-signal);
 }
 
