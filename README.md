@@ -10,51 +10,54 @@ There is no backend in this repo. The site calls the separate API, [vb2007/vb200
 
 ## Project Setup
 
+The package manager is Yarn 4, pinned in `package.json` (`packageManager`) and run through Corepack, which ships with Node 22:
+
 ```sh
-npm install
+corepack enable        # once per machine: puts the pinned yarn on PATH
+yarn install
 cp .env.example .env   # sets VITE_API_BASE_URL, which the build bakes in
 ```
 
 ### Compile and Hot-Reload for Development
 
 ```sh
-npm run dev
+yarn dev
 ```
 
 ### Type-Check, Compile and Minify for Production
 
 ```sh
-npm run build
+yarn build
 ```
 
 ### Run Unit Tests with [Vitest](https://vitest.dev/)
 
 ```sh
-npm run test:unit       # watch mode
-npm run test:coverage   # single run with the coverage gate
+yarn test:unit       # watch mode
+yarn test:coverage   # single run with the coverage gate
 ```
 
 ### Run End-to-End Tests with [Playwright](https://playwright.dev/)
 
 ```sh
-npx playwright install chromium   # once, unless CHROMIUM_PATH points at a local Chromium
-npm run test:e2e                  # builds the app, serves it with vite preview, runs e2e/
+yarn playwright install chromium  # once, unless CHROMIUM_PATH points at a local Chromium
+yarn test:e2e                     # builds the app, serves it with vite preview, runs e2e/
 ```
 
-Locally (without `CI`), Playwright reuses whatever server already answers on its port (`reuseExistingServer`), which may be another checkout's build. When something else may be serving 4173, pick a free port with `E2E_PORT`, e.g. `E2E_PORT=4321 npm run test:e2e`.
+Locally (without `CI`), Playwright reuses whatever server already answers on its port (`reuseExistingServer`), which may be another checkout's build. When something else may be serving 4173, pick a free port with `E2E_PORT`, e.g. `E2E_PORT=4321 yarn test:e2e`.
 
 ### Lint with [ESLint](https://eslint.org/)
 
 ```sh
-npm run lint         # fixes what it can
-npm run lint:check   # report only, as CI runs it
+yarn lint         # fixes what it can
+yarn lint:check   # report only, as CI runs it
 ```
 
 ### Format with [Prettier](https://prettier.io/)
 
 ```sh
-npm run format         # rewrites src/ and e2e/
-npm run format:check   # report only, as CI runs it
+yarn format         # rewrites src/ and e2e/
+yarn format:check   # report only, as CI runs it
 ```
 
 ESLint doesn't check formatting (`eslint-config-prettier` only turns clashing rules off), so `format:check` is its own CI stage.

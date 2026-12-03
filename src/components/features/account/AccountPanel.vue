@@ -551,7 +551,7 @@ const onRecoveryCodesSaved = async () => {
 
 .badge--off::before {
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
+  border: var(--led-edge) solid currentColor;
 }
 
 .gate {
