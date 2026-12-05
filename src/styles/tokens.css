@@ -84,6 +84,8 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
   --edge: 1px;
+  /* An off LED's ring: a border, which Gecko and Chromium both centre. Some Gecko versions draw an inset shadow's hole off-centre (#405). */
+  --led-edge: 2px;
 
   /* Depth: opaque layers. A raised thing has a top highlight and a cast; a sunk one an inner shade. */
   --c-highlight: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.07));

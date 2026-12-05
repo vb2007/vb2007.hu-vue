@@ -4,8 +4,11 @@
 FROM node:22.22-alpine AS build
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm ci
+# Add .yarn/patches or .yarn/plugins here once the project has any: the install runs before `COPY . .`.
+COPY package.json yarn.lock .yarnrc.yml ./
+# Corepack (bundled with Node) fetches the Yarn version pinned in package.json's packageManager.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable && yarn install --immutable
 
 COPY . .
 
@@ -14,7 +17,7 @@ ARG VITE_API_BASE_URL
 RUN test -n "$VITE_API_BASE_URL" || (echo "VITE_API_BASE_URL build arg is required" >&2; exit 1)
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
-RUN npm run build-only
+RUN yarn build-only
 
 # --- runtime: static files behind unprivileged nginx -------------------------
 FROM nginxinc/nginx-unprivileged:1.31.6-alpine AS runtime

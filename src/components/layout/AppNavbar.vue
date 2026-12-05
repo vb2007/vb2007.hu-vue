@@ -245,14 +245,28 @@ a.bar__link:hover {
   color: var(--c-on-chrome);
 }
 
+/* The ring keeps its width when lit and fades to transparent over the lime, which paints under it. */
 .bar__led {
+  border: var(--led-edge) solid var(--c-on-chrome-soft);
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--c-on-chrome-soft);
+  box-shadow: none;
+  transition:
+    background-color var(--dur-base) ease,
+    border-color var(--dur-base) ease;
 }
 
 .bar__link[aria-current] .bar__led {
+  border-color: transparent;
   background: var(--c-led);
-  box-shadow: none;
+}
+
+/* Forced colours paint the transparent border over the fill, so the lit LED keeps its own dot. */
+@media (forced-colors: active) {
+  .bar__link[aria-current] .bar__led {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
 }
 
 /* Register: the bar's one key, light on the chrome. */
