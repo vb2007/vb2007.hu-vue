@@ -556,3 +556,90 @@ test("a .json file over 1 MB is refused before it's sent, which the API would ca
   expect(answer).toEqual({ status: 415, body: { error: "This file type isn't supported." } });
   expect(api.uploads).toHaveLength(1);
 });
+
+test("the page goes by the account's own file size limit, and catches up when the admin changes it", async ({
+  page,
+  api
+}) => {
+  const MB = 1024 * 1024;
+  api.loggedInAs();
+  const me = api.hasUser("e2e", { maxFileSizeBytes: 1500000 });
+  await page.goto("/upload");
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/upload")) sent.push(request.url());
+  });
+  const input = page.getByLabel("Files to upload");
+  const queue = page.getByRole("region", { name: "On the way" });
+  const png = (name: string, bytes: number) => ({
+    name,
+    mimeType: "image/png",
+    buffer: Buffer.alloc(bytes)
+  });
+
+  // A limit that isn't a round size is stated exactly, and a larger file is refused before it's sent.
+  await expect(page.getByText(/^Up to 1,500,000 bytes each\./)).toBeVisible();
+  await input.setInputFiles(png("big.png", 1500001));
+  await expect(queue.getByText("The file is over the limit of 1,500,000 bytes.")).toBeVisible();
+  expect(sent).toHaveLength(0);
+
+  // The admin raises it with the page open: a retry still goes by the limit the page has, but asks
+  // for it again, so the next one goes by the raised limit. Nothing goes by itself.
+  me.uploads.customMaxFileSizeBytes = 2 * MB;
+  const retry = queue.getByRole("button", { name: "Retry" });
+  await retry.click();
+  await expect(page.getByText(/^Up to 2 MB each\./)).toBeVisible();
+  expect(sent).toHaveLength(0);
+  await retry.click();
+  await expect(queue.getByText(/^Uploaded/)).toBeVisible();
+  expect(sent).toHaveLength(1);
+
+  // A file added with a stale limit asks for it again in the same way.
+  me.uploads.customMaxFileSizeBytes = 3 * MB;
+  await input.setInputFiles(png("raised.png", 2500000));
+  await expect(page.getByText(/^Up to 3 MB each\./)).toBeVisible();
+  await retry.click();
+  await expect(queue.getByText(/^Uploaded/)).toHaveCount(2);
+  expect(sent).toHaveLength(2);
+  expect(api.uploads.map((upload) => upload.originalFileName).sort()).toEqual([
+    "big.png",
+    "raised.png"
+  ]);
+
+  // The admin lowers it: the page doesn't know yet, so the API's 413 refuses the file, and the
+  // page catches up.
+  me.uploads.customMaxFileSizeBytes = MB;
+  await input.setInputFiles(png("lowered.png", 1500000));
+  await expect(
+    queue.getByText("The upload is larger than the 1 MB file size limit allows.")
+  ).toBeVisible();
+  await expect(page.getByText(/^Up to 1 MB each\./)).toBeVisible();
+  expect(sent).toHaveLength(3);
+  expect(api.uploads).toHaveLength(2);
+});
+
+test("a file just over a limit the page doesn't know yet gets the API's own refusal, in bytes", async ({
+  page,
+  api
+}) => {
+  api.loggedInAs();
+  const me = api.hasUser("e2e");
+  await page.goto("/upload");
+  await expect(page.getByText(/^Up to 100 MB each\./)).toBeVisible();
+
+  // Over the limit by less than the multipart overhead, so the API reads the body and multer
+  // refuses the file, naming a limit that isn't whole MB in bytes.
+  me.uploads.customMaxFileSizeBytes = 1500000;
+  await page.getByLabel("Files to upload").setInputFiles({
+    name: "edge.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(1510000)
+  });
+  await expect(
+    page
+      .getByRole("region", { name: "On the way" })
+      .getByText("The file is larger than the 1500000 byte limit.")
+  ).toBeVisible();
+  await expect(page.getByText(/^Up to 1,500,000 bytes each\./)).toBeVisible();
+  expect(api.uploads).toHaveLength(0);
+});

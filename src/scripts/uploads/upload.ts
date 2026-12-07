@@ -7,7 +7,7 @@ import type { BodyOf, ResponseOf } from "@/scripts/api/endpoint";
 import { isLoggedIn } from "@/scripts/authentication/authState";
 import { fetchUserDetails } from "@/scripts/authentication/user";
 import { formatTime } from "@/scripts/utility/dateUtil";
-import { formatBytes } from "@/scripts/utility/sizeUtil";
+import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
 import type {
   AllowedUploadType,
   Upload,
@@ -130,7 +130,7 @@ export const validateFile = (
     return Messages.Uploads.unsupportedType;
   }
   if (file.size > usage.maxFileSizeBytes) {
-    return Messages.Uploads.tooLarge(formatBytes(usage.maxFileSizeBytes));
+    return Messages.Uploads.tooLarge(formatExactBytes(usage.maxFileSizeBytes));
   }
   if (usage.count + pendingCount >= usage.maxCount) {
     return Messages.Uploads.tooManyUploads(usage.maxCount);

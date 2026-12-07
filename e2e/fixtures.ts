@@ -217,15 +217,27 @@ export interface MockAdminUser {
   isSuperuser: boolean;
   /** When the superuser suspended them, or `null` (vb2007/vb2007.hu-api#273). */
   suspendedAt: string | null;
-  uploads: { usedBytes: number; count: number; quotaBytes: number; hasCustomQuota: boolean };
+  uploads: {
+    usedBytes: number;
+    count: number;
+    quotaBytes: number;
+    hasCustomQuota: boolean;
+    /** The largest file it can upload: its own limit, else the default (vb2007/vb2007.hu-api#623). */
+    maxFileSizeBytes: number;
+    hasCustomMaxFileSize: boolean;
+  };
 }
 
 /**
  * A `hasUser(...)` account as the mock keeps it: what the admin routes answer, less what the API derives on each
- * answer (`isSuperuser` from the address, the upload usage from the uploads), which `adminRow` adds.
+ * answer (`isSuperuser` from the address, the upload usage from the uploads, the file size limit in force), which
+ * `adminRow` adds.
  */
 export interface MockListedUser extends Omit<MockAdminUser, "isSuperuser" | "uploads"> {
-  uploads: Pick<MockAdminUser["uploads"], "quotaBytes" | "hasCustomQuota">;
+  uploads: Pick<MockAdminUser["uploads"], "quotaBytes" | "hasCustomQuota"> & {
+    /** Its own file size limit, or `null` on `DEFAULT_MAX_FILE_SIZE`, like the API's `uploadMaxFileSizeBytes`. */
+    customMaxFileSizeBytes: number | null;
+  };
 }
 
 /** `newSession` sets a fresh `__Host-VB-AUTH` cookie and retires the previous one. */
@@ -452,6 +464,10 @@ export const PASSKEY_INVALID_ERROR =
  */
 export const MOCK_SUPERUSER_EMAIL = "admin@example.com";
 const DEFAULT_QUOTA = 10 * 1024 * MB;
+/** The API's `UPLOAD_MAX_FILESIZE` default, the limit of every account without its own. */
+const DEFAULT_MAX_FILE_SIZE = 100 * MB;
+/** The API's `UPLOAD_MULTIPART_OVERHEAD_BYTES`: what an upload's Content-Length may carry past the file. */
+const UPLOAD_MULTIPART_OVERHEAD = 64 * 1024;
 /**
  * The API's mail budget with `MAIL_DAILY_LIMIT` unset: warned at 80 %, sign-up codes stopped a fifth short and
  * password reset codes a tenth short. Every other mail (an e-mail change's code, the notices) goes up to the limit.
@@ -957,7 +973,8 @@ export class MockApi {
   }
 
   /**
-   * Adds an account to the admin list; `quotaBytes` makes it a custom quota, `suspendedAt` suspends
+   * Adds an account to the admin list; `quotaBytes` makes it a custom quota and `maxFileSizeBytes` a custom file size
+   * limit, which its own upload page (`GET /uploads/usage`, `POST /upload`) goes by; `suspendedAt` suspends
    * it, `githubLogin` links GitHub and `password: false` makes it a GitHub-only account;
    * `emailVerified` confirms its address and `pendingEmail` leaves a change waiting for its code.
    * Its address is `<username>@example.com`, normalized like the API's. Its upload usage (count and bytes used) is
@@ -973,6 +990,7 @@ export class MockApi {
       usedBytes,
       count,
       quotaBytes,
+      maxFileSizeBytes = null,
       suspendedAt = null,
       githubLogin,
       password = true,
@@ -985,6 +1003,7 @@ export class MockApi {
       usedBytes?: number;
       count?: number;
       quotaBytes?: number;
+      maxFileSizeBytes?: number | null;
       suspendedAt?: string | null;
       githubLogin?: string;
       password?: boolean;
@@ -1008,7 +1027,8 @@ export class MockApi {
       suspendedAt,
       uploads: {
         quotaBytes: quotaBytes ?? DEFAULT_QUOTA,
-        hasCustomQuota: quotaBytes !== undefined
+        hasCustomQuota: quotaBytes !== undefined,
+        customMaxFileSizeBytes: maxFileSizeBytes
       }
     };
     this.users.push(user);
@@ -1682,6 +1702,7 @@ export class MockApi {
       originalFileName?: string;
       visibility?: MockUpload["visibility"];
       quotaBytes?: number | null;
+      maxFileSizeBytes?: number | null;
       currentPassword?: string;
       newPassword?: string;
       revokeApiKeys?: unknown;
@@ -1792,6 +1813,12 @@ export class MockApi {
     const quotaRoute = endpoint.match(/^PATCH \/admin\/users\/([^/]+)\/upload-quota$/);
     if (quotaRoute) {
       return this.setQuota(decodeURIComponent(quotaRoute[1]), body?.quotaBytes);
+    }
+    const maxFileSizeRoute = endpoint.match(
+      /^PATCH \/admin\/users\/([^/]+)\/upload-max-file-size$/
+    );
+    if (maxFileSizeRoute) {
+      return this.setMaxFileSize(decodeURIComponent(maxFileSizeRoute[1]), body?.maxFileSizeBytes);
     }
     const suspensionRoute = endpoint.match(/^PATCH \/admin\/users\/([^/]+)\/suspension$/);
     if (suspensionRoute) {
@@ -3454,7 +3481,7 @@ export class MockApi {
         quotaBytes: this.quotaBytes,
         count: this.uploads.length,
         maxCount: this.maxUploads,
-        maxFileSizeBytes: 100 * MB,
+        maxFileSizeBytes: this.maxFileSizeBytes(),
         allowedTypes: ALLOWED_TYPES,
         byCategory: CATEGORIES.map((category) => {
           const inCategory = this.uploads.filter((upload) => categoryOf(upload) === category);
@@ -3469,12 +3496,24 @@ export class MockApi {
   }
 
   /**
-   * `POST /upload`: `isAuthenticated` first, then multer's 400s to a body it can't read, as in the API's `handleUpload`,
-   * then the 400 to no file, `checkUploadQuota`'s 409 at the upload cap and 413 over the quota, `verifyUploadType`'s 415,
-   * and only then, as in the API's `uploadFile`, the 400 to a bad name.
+   * `POST /upload`: `isAuthenticated` first, then `handleUpload`'s 413 to a Content-Length over the account's file size
+   * limit (vb2007/vb2007.hu-api#623), multer's 400s to a body it can't read and its 413 to a file over the limit (a
+   * part without a file name it skips), then the 400 to no file, `checkUploadQuota`'s 409 at the upload cap and 413
+   * over the quota, `verifyUploadType`'s 415, and only then, as in the API's `uploadFile`, the 400 to a bad name.
    */
   private receiveUpload(body: Buffer | null, contentType: string): MockResponse {
     if (!this.user) return NOT_LOGGED_IN;
+    const maxFileSizeBytes = this.maxFileSizeBytes();
+    // The API reads the limit in MB when it's whole MB, else in bytes (`sizeLimit`).
+    const limit =
+      maxFileSizeBytes % MB === 0 ? `${maxFileSizeBytes / MB} MB` : `${maxFileSizeBytes} byte`;
+    // `handleUpload`'s Content-Length check, before multer reads the body; a browser's is the body's length.
+    if ((body?.length ?? 0) > maxFileSizeBytes + UPLOAD_MULTIPART_OVERHEAD) {
+      return {
+        status: 413,
+        body: { error: `The upload is larger than the ${limit} file size limit allows.` }
+      };
+    }
     if (!/boundary=.+$/.test(contentType)) {
       return { status: 400, body: { error: "Multipart: Boundary not found" } };
     }
@@ -3487,6 +3526,10 @@ export class MockApi {
     // `checkUploadQuota` and `verifyUploadType` pass a body without a file on to `uploadFile`, which refuses it.
     if (!part.hasFile || ["", ".", ".."].includes(base)) {
       return { status: 400, body: { error: "No file was provided." } };
+    }
+    // Multer's LIMIT_FILE_SIZE, while it reads the file: before `checkUploadQuota`.
+    if (part.size > maxFileSizeBytes) {
+      return { status: 413, body: { error: `The file is larger than the ${limit} limit.` } };
     }
     if (this.uploads.length + 1 > this.maxUploads) {
       return {
@@ -3632,7 +3675,10 @@ export class MockApi {
         pendingRegistrations: [...this.pendingRegistrations.keys()].filter((email) =>
           this.waitingRegistration(email)
         ).length,
-        settings: { defaultUploadQuotaBytes: DEFAULT_QUOTA, maxFileSizeBytes: 100 * MB }
+        settings: {
+          defaultUploadQuotaBytes: DEFAULT_QUOTA,
+          maxFileSizeBytes: DEFAULT_MAX_FILE_SIZE
+        }
       }
     };
   }
@@ -4158,6 +4204,44 @@ export class MockApi {
     };
   }
 
+  /**
+   * `PATCH /admin/users/:id/upload-max-file-size` (vb2007/vb2007.hu-api#623), checked in the API's order: the
+   * superuser, the id, the account, then the value.
+   */
+  private setMaxFileSize(id: string, maxFileSizeBytes: number | null | undefined): MockResponse {
+    const target = this.adminTarget(id);
+    if ("status" in target) return target;
+    const isLimit =
+      typeof maxFileSizeBytes === "number" &&
+      Number.isSafeInteger(maxFileSizeBytes) &&
+      maxFileSizeBytes >= 1;
+    if (maxFileSizeBytes !== null && !isLimit) {
+      return {
+        status: 400,
+        body: {
+          error:
+            "maxFileSizeBytes must be a whole number of bytes from 1, or null for the default limit."
+        }
+      };
+    }
+    target.uploads.customMaxFileSizeBytes = maxFileSizeBytes;
+    return {
+      status: 200,
+      body: { message: "Upload file size limit updated successfully.", user: this.adminRow(target) }
+    };
+  }
+
+  /**
+   * The logged-in account's file size limit, like the API's `getMaxFileSizeBytes`: its admin list row's own limit,
+   * found by its address, else the default.
+   */
+  private maxFileSizeBytes() {
+    const row = this.users.find(
+      (user) => normalizeEmail(user.email) === normalizeEmail(this.user!.email)
+    );
+    return row?.uploads.customMaxFileSizeBytes ?? DEFAULT_MAX_FILE_SIZE;
+  }
+
   /** Whether the `hasUser(...)` account at `email` is suspended. */
   private isSuspended(email: string) {
     return this.users.some(
@@ -4218,10 +4302,16 @@ export class MockApi {
    * from the address (`isSuperuserEmail`), and the upload usage from `uploadUsage`, on every answer.
    */
   private adminRow(user: MockListedUser): MockAdminUser {
+    const { customMaxFileSizeBytes, ...uploads } = user.uploads;
     return {
       ...user,
       isSuperuser: this.isSuperuserEmail(user.email),
-      uploads: { ...this.uploadUsage(user), ...user.uploads }
+      uploads: {
+        ...this.uploadUsage(user),
+        ...uploads,
+        maxFileSizeBytes: customMaxFileSizeBytes ?? DEFAULT_MAX_FILE_SIZE,
+        hasCustomMaxFileSize: customMaxFileSizeBytes !== null
+      }
     };
   }
 

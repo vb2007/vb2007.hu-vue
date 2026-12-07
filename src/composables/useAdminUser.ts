@@ -6,7 +6,7 @@ import { useLatestRequest } from "@/composables/useLatestRequest";
 import { apiRequest } from "@/scripts/api/client";
 import type { AdminUser, AdminUserDetails } from "@/types/api/admin";
 
-/** One account for the superuser: its details, logins and content, and its upload quota. */
+/** One account for the superuser: its details, logins and content, its upload quota and file size limit. */
 export const useAdminUser = () => {
   const user = ref<AdminUserDetails | null>(null);
   const isLoading = ref(false);
@@ -15,6 +15,8 @@ export const useAdminUser = () => {
   const canRetry = ref(false);
   const isSavingQuota = ref(false);
   const quotaError = ref("");
+  const isSavingMaxFileSize = ref(false);
+  const maxFileSizeError = ref("");
 
   const latest = useLatestRequest();
 
@@ -26,6 +28,8 @@ export const useAdminUser = () => {
     // A save still on its way belongs to the account that was on show.
     isSavingQuota.value = false;
     quotaError.value = "";
+    isSavingMaxFileSize.value = false;
+    maxFileSizeError.value = "";
     user.value = null;
 
     const result = await apiRequest(Endpoints.Admin.user, {
@@ -53,7 +57,7 @@ export const useAdminUser = () => {
 
   /**
    * Takes the account as an admin action answered it (an `AdminUser`, without the page's details)
-   * and keeps the details it doesn't carry. The quota, rename and suspension routes answer this way;
+   * and keeps the details it doesn't carry. The quota, file size limit, rename and suspension routes answer this way;
    * the MFA reset and the API key revoke, which answer no account, pass the `AdminUserDetails` they
    * built from the shown one.
    */
@@ -83,6 +87,25 @@ export const useAdminUser = () => {
     return result.ok;
   };
 
+  /** Sets the account's file size limit in bytes, or `null` for the default, like `setQuota`. */
+  const setMaxFileSize = async (id: string, maxFileSizeBytes: number | null) => {
+    isSavingMaxFileSize.value = true;
+    maxFileSizeError.value = "";
+
+    const result = await apiRequest(Endpoints.Admin.setUploadMaxFileSize, {
+      params: { id },
+      body: { maxFileSizeBytes },
+      failure: Messages.Admin.maxFileSizeFailed
+    });
+
+    if (user.value?.id === id) {
+      if (result.ok) applyUser(result.data.user);
+      else maxFileSizeError.value = result.error;
+      isSavingMaxFileSize.value = false;
+    }
+    return result.ok;
+  };
+
   return {
     user,
     isLoading,
@@ -92,6 +115,9 @@ export const useAdminUser = () => {
     applyUser,
     isSavingQuota,
     quotaError,
-    setQuota
+    setQuota,
+    isSavingMaxFileSize,
+    maxFileSizeError,
+    setMaxFileSize
   };
 };

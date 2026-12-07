@@ -79,6 +79,7 @@ describe("Endpoints", () => {
     [Endpoints.Admin.deleteUser, "DELETE", "/admin/users/:id", true],
     [Endpoints.Admin.resetUserMfa, "DELETE", "/admin/users/:id/mfa", true],
     [Endpoints.Admin.setUploadQuota, "PATCH", "/admin/users/:id/upload-quota", true],
+    [Endpoints.Admin.setUploadMaxFileSize, "PATCH", "/admin/users/:id/upload-max-file-size", true],
     [Endpoints.Admin.setSuspension, "PATCH", "/admin/users/:id/suspension", true],
     [Endpoints.Admin.userUploads, "GET", "/admin/users/:id/uploads", true],
     [Endpoints.Admin.pastes, "GET", "/admin/pastes", true],

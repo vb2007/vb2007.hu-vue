@@ -212,7 +212,7 @@ test("the superuser finds a user and changes their quota", async ({ page, api, i
   await expect(page.getByText("Custom quota")).toBeVisible();
   expect(api.users[1].uploads).toMatchObject({ quotaBytes: 25 * GB, hasCustomQuota: true });
 
-  await page.getByRole("button", { name: "Use default" }).click();
+  await page.getByRole("button", { name: "Use default quota" }).click();
   await expect(page.getByText("Back on the default quota, 10 GB.")).toBeVisible();
   await expect(page.getByText("Custom quota")).toHaveCount(0);
   expect(api.users[1].uploads.hasCustomQuota).toBe(false);
@@ -494,6 +494,76 @@ test("the superuser opens a user's page from the list", async ({ page, api }) =>
 
   await page.getByRole("link", { name: "All users" }).click();
   await expect(page).toHaveURL(/\/admin\/users$/);
+});
+
+test("the superuser sets a user's file size limit exactly and puts it back on the default", async ({
+  page,
+  api
+}) => {
+  const MB = 1024 * 1024;
+  api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+  const anna = api.hasUser("anna", { maxFileSizeBytes: 1500000 });
+
+  await page.goto(`/admin/users/${anna.id}`);
+  const limit = page.getByRole("form", { name: "Set anna's file size limit" });
+  const field = limit.getByLabel("New file size limit");
+  const save = limit.getByRole("button", { name: "Save file size limit" });
+  // A limit set through the API that isn't a round size opens as it is, with nothing to save.
+  await expect(page.getByText("1,500,000 bytes per file")).toBeVisible();
+  await expect(
+    page.getByText("The largest file anna can upload, on a custom limit.")
+  ).toBeVisible();
+  await expect(field).toHaveValue("1500000");
+  await expect(limit.getByLabel("File size limit unit")).toHaveValue("B");
+  await expect(save).toBeDisabled();
+
+  // Saving the quota leaves it alone.
+  await page.getByLabel("New quota").fill("20");
+  await page.getByRole("button", { name: "Save quota" }).click();
+  await expect(page.getByText("Quota set to 20 GB.")).toBeVisible();
+  expect(anna.uploads.customMaxFileSizeBytes).toBe(1500000);
+
+  await field.fill("0");
+  await field.blur();
+  await expect(limit.getByText("Enter a size of 1 byte or more.")).toBeVisible();
+
+  await field.fill("250");
+  await limit.getByLabel("File size limit unit").selectOption("MB");
+  await save.click();
+  await expect(page.getByText("File size limit set to 250 MB.")).toBeVisible();
+  await expect(page.getByText("250 MB per file")).toBeVisible();
+  expect(anna.uploads.customMaxFileSizeBytes).toBe(250 * MB);
+
+  await limit.getByRole("button", { name: "Use default limit" }).click();
+  await expect(page.getByText("Back on the default file size limit, 100 MB.")).toBeVisible();
+  await expect(
+    page.getByText("The largest file anna can upload, on the default limit.")
+  ).toBeVisible();
+  await expect(limit.getByRole("button", { name: "Use default limit" })).toBeDisabled();
+  expect(anna.uploads.customMaxFileSizeBytes).toBeNull();
+
+  // The route's refusals, in the API's order: the ID, the account, then the value.
+  const path = (id: string) => `/admin/users/${id}/upload-max-file-size`;
+  expect(await callApi(page, api, "PATCH", path("nope"), { maxFileSizeBytes: 0 })).toEqual({
+    status: 400,
+    body: { error: "Invalid ID format: must be a 24 character HEX string." }
+  });
+  expect(await callApi(page, api, "PATCH", path("f".repeat(24)), { maxFileSizeBytes: 0 })).toEqual({
+    status: 404,
+    body: { error: "There is no such user with that ID." }
+  });
+  expect(await callApi(page, api, "PATCH", path(anna.id), { maxFileSizeBytes: 1.5 })).toEqual({
+    status: 400,
+    body: {
+      error:
+        "maxFileSizeBytes must be a whole number of bytes from 1, or null for the default limit."
+    }
+  });
+  api.loggedInAs();
+  expect(await callApi(page, api, "PATCH", path(anna.id), { maxFileSizeBytes: null })).toEqual({
+    status: 403,
+    body: { error: "You do not have permission to perform this action." }
+  });
 });
 
 test("a user page shows a waiting e-mail change beside the confirmed address", async ({

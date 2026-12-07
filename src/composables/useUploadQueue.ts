@@ -8,14 +8,17 @@ import { Endpoints } from "@/constants/endpoints";
 import { HttpStatus } from "@/constants/http";
 import { Messages } from "@/constants/messages";
 import { apiRequest } from "@/scripts/api/client";
+import { isLoggedIn } from "@/scripts/authentication/authState";
 import { linkExpiresAt, sendUpload, UploadError, validateFile } from "@/scripts/uploads/upload";
+import { formatExactBytes } from "@/scripts/utility/sizeUtil";
 import type { Upload, UploadUsage, UploadVisibility } from "@/types/api/uploads";
 
 export const PARALLEL_UPLOADS = 2;
 
 /**
- * `rejected` is the pre-check saying no (wrong type, too big, over the quota): retrying can't help,
- * unlike `failed`. The pre-check's upload cap refusal is `failed`, since deleting uploads lifts it.
+ * `rejected` is the pre-check saying no (wrong type, over the quota): retrying can't help, unlike
+ * `failed`. The pre-check's upload cap refusal is `failed`, since deleting uploads lifts it, and so
+ * is its file size refusal, since the admin may have raised the limit since usage loaded.
  */
 export type QueueStatus = "queued" | "uploading" | "done" | "failed" | "rejected" | "cancelled";
 
@@ -35,7 +38,9 @@ export interface QueueItem {
 /**
  * Files waiting for, going through or done with an upload. Runs `PARALLEL_UPLOADS` at a time and
  * calls `onUploaded` after each one lands, so the list and the storage meter can refresh, and
- * `onRefused` when the API turns one away with a 409 or 413, so the meter catches up.
+ * `onRefused` when the API turns one away with a 409 or 413, or with no answer (its early 413 can
+ * read as a dropped connection), so the meter and the limits catch up; and when the pre-check
+ * turns one away as too large, so a retry goes by a limit the admin may have raised.
  */
 export const useUploadQueue = (
   usage: Ref<UploadUsage | null>,
@@ -65,9 +70,15 @@ export const useUploadQueue = (
   /** What a pre-check's answer makes of a file. */
   const statusFor = (error: string): QueueStatus => {
     if (!error) return "queued";
-    const atCap = usage.value && error === Messages.Uploads.tooManyUploads(usage.value.maxCount);
-    return atCap ? "failed" : "rejected";
+    const retryable =
+      usage.value &&
+      (error === Messages.Uploads.tooManyUploads(usage.value.maxCount) ||
+        error === Messages.Uploads.tooLarge(formatExactBytes(usage.value.maxFileSizeBytes)));
+    return retryable ? "failed" : "rejected";
   };
+
+  /** Whether a file is over the limit usage last gave, which the admin may have raised since. */
+  const isOverLimit = (file: File) => !!usage.value && file.size > usage.value.maxFileSizeBytes;
 
   const run = async (id: number) => {
     const item = find(id);
@@ -90,7 +101,10 @@ export const useUploadQueue = (
       item.status = cancelled ? "cancelled" : "failed";
       item.error = cancelled ? "" : (error as Error).message;
       const { status } = error as UploadError;
-      if (status === HttpStatus.Conflict || status === HttpStatus.ContentTooLarge) onRefused();
+      const noAnswer = !cancelled && !status && isLoggedIn.value;
+      if (noAnswer || status === HttpStatus.Conflict || status === HttpStatus.ContentTooLarge) {
+        onRefused();
+      }
     } finally {
       controllers.delete(id);
       pump();
@@ -107,7 +121,9 @@ export const useUploadQueue = (
   };
 
   const add = (files: Iterable<File>, visibility: UploadVisibility) => {
+    let overLimit = false;
     for (const file of files) {
+      overLimit ||= isOverLimit(file);
       const error = check(file);
       items.value.push({
         id: nextId++,
@@ -121,6 +137,7 @@ export const useUploadQueue = (
       });
     }
     pump();
+    if (overLimit) onRefused();
   };
 
   const cancel = (id: number) => {
@@ -139,6 +156,8 @@ export const useUploadQueue = (
     item.error = error;
     item.status = statusFor(error);
     pump();
+    // Refused again: ask for usage again, so the next retry goes by a raised limit.
+    if (isOverLimit(item.file)) onRefused();
   };
 
   /** Takes one finished, failed or rejected file off the list. */

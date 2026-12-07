@@ -684,9 +684,9 @@ export class Messages {
     static jsonTooLarge(limit: string): string {
       return `JSON files can be at most ${limit}. Zip this one to upload it.`;
     }
-    /** `limit` is already formatted, e.g. "10 MB". */
+    /** `limit` is already formatted exactly, e.g. "10 MB" or "1,500,000 bytes". */
     static tooLarge(limit: string): string {
-      return `The file is larger than the ${limit} limit.`;
+      return `The file is over the limit of ${limit}.`;
     }
     static invalidFileName(min: number, max: number): string {
       return `File names must be ${min}–${max} characters, without slashes or control characters.`;
@@ -703,8 +703,15 @@ export class Messages {
     static readonly userNotFound: string =
       "There's no account with this ID. It may have been deleted.";
     static readonly quotaFailed: string = "Failed to change the quota";
-    static readonly invalidQuota: string = "Enter a size of 0 or more.";
-    static readonly quotaTooLarge: string = "That's more than the API can store.";
+    static readonly maxFileSizeFailed: string = "Failed to change the file size limit";
+    static readonly sizeNotANumber: string =
+      "Enter the size in plain digits, with a decimal point if needed.";
+    static readonly sizeNotWholeBytes: string = "Enter a whole number of bytes.";
+    /** `min` is already formatted, e.g. "1 byte". */
+    static sizeBelow(min: string): string {
+      return `Enter a size of ${min} or more.`;
+    }
+    static readonly sizeTooLarge: string = "That's more than the API can store.";
     static readonly renameFailed: string = "Failed to rename the account";
     static renamed(name: string): string {
       return `Renamed to ${name}.`;

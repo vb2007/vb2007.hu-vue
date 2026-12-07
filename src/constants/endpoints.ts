@@ -10,6 +10,7 @@ import type {
   AdminUserListQuery,
   AdminUserResponse,
   AdminUsersResponse,
+  AdminUserUpdateResponse,
   ClearRateLimitsBody,
   ClearRateLimitsResponse,
   LogoutUserResponse,
@@ -20,9 +21,9 @@ import type {
   RenameUserResponse,
   RevokeApiKeysResponse,
   SetSuspensionBody,
+  SetUploadMaxFileSizeBody,
   SetUploadQuotaBody,
-  SuspensionResponse,
-  UploadQuotaResponse
+  SuspensionResponse
 } from "@/types/api/admin";
 import type {
   ApiKeysResponse,
@@ -584,9 +585,17 @@ export class Endpoints {
       path: "/admin/users/:id/mfa",
       credentials: true
     });
-    static readonly setUploadQuota = defineEndpoint<SetUploadQuotaBody, UploadQuotaResponse>()({
+    static readonly setUploadQuota = defineEndpoint<SetUploadQuotaBody, AdminUserUpdateResponse>()({
       method: HttpMethod.Patch,
       path: "/admin/users/:id/upload-quota",
+      credentials: true
+    });
+    static readonly setUploadMaxFileSize = defineEndpoint<
+      SetUploadMaxFileSizeBody,
+      AdminUserUpdateResponse
+    >()({
+      method: HttpMethod.Patch,
+      path: "/admin/users/:id/upload-max-file-size",
       credentials: true
     });
     /** Suspending ends the user's session and deletes their API keys; the superuser's own account answers 409. */
