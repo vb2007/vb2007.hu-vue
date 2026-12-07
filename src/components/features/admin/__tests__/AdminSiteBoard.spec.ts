@@ -5,7 +5,6 @@ import AdminSiteBoard from "@/components/features/admin/AdminSiteBoard.vue";
 import AdminSizeEditor from "@/components/features/admin/AdminSizeEditor.vue";
 import MailBudgetMeter from "@/components/features/admin/MailBudgetMeter.vue";
 import BaseButton from "@/components/ui/BaseButton.vue";
-import { Messages } from "@/constants/messages";
 import { aMailBudget, someStats } from "@/__tests__/helpers/admin";
 import { deferResponse, jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
 import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
@@ -76,36 +75,38 @@ describe("AdminSiteBoard", () => {
     // Each setting on its own ledger, stated exactly, with its editor under it.
     expect([...ledger(wrapper, 1), ...ledger(wrapper, 2)]).toEqual([
       "Default quota For users without their own 10 GB",
-      "Default per-file limit For users without their own 100 MB"
+      "Default file size limit For users without their own 100 MB"
     ]);
     const editors = wrapper.findAllComponents(AdminSizeEditor);
     expect(editors.map((editor) => editor.props())).toMatchObject([
-      {
-        bytes: 10 * GB,
-        isCustom: true,
-        saving: false,
-        texts: Messages.Admin.defaultQuotaEditor,
-        minimum: 0
-      },
-      {
-        bytes: 100 * MB,
-        isCustom: true,
-        saving: false,
-        texts: Messages.Admin.defaultMaxFileSizeEditor,
-        minimum: 1
-      }
+      { bytes: 10 * GB, isCustom: true, saving: false, minimum: 0 },
+      { bytes: 100 * MB, isCustom: true, saving: false, minimum: 1 }
     ]);
     // Their copy names each setting apart.
-    const { saved, resetDone, ...names } = Messages.Admin.defaultQuotaEditor;
-    expect(names).toEqual({
-      form: "Set the default quota",
-      field: "New default quota",
-      unit: "Default quota unit",
-      save: "Save default quota",
-      reset: "Reset default quota"
+    const copy = editors.map((editor) => {
+      const { saved, resetDone, ...names } = editor.props("texts");
+      return { ...names, saved: saved("2 GB"), resetDone: resetDone("10 GB") };
     });
-    expect(saved("20 GB")).toBe("Default quota set to 20 GB.");
-    expect(resetDone("10 GB")).toBe("Back on the API's own default quota, 10 GB.");
+    expect(copy).toEqual([
+      {
+        form: "Set the default quota",
+        field: "New default quota",
+        unit: "Default quota unit",
+        save: "Save default quota",
+        reset: "Use API default quota",
+        saved: "Default quota set to 2 GB.",
+        resetDone: "Default quota is the API's again: 10 GB."
+      },
+      {
+        form: "Set the default file size limit",
+        field: "New default limit",
+        unit: "Default limit unit",
+        save: "Save default limit",
+        reset: "Use API default limit",
+        saved: "Default file size limit set to 2 GB.",
+        resetDone: "Default file size limit is the API's again: 10 GB."
+      }
+    ]);
   });
 
   it("shows each part's failure on its own", async () => {
@@ -177,9 +178,9 @@ describe("AdminSiteBoard", () => {
     expect(fetchMock.mock.calls[2]![1]!.body).toBe(JSON.stringify({ maxFileSizeBytes: 1500000 }));
     expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(ledger(wrapper, 2)).toEqual([
-      "Default per-file limit For users without their own 1,500,000 bytes"
+      "Default file size limit For users without their own 1,500,000 bytes"
     ]);
-    expect(perFile!.find(".status").text()).toBe("Default per-file limit set to 1,500,000 bytes.");
+    expect(perFile!.find(".status").text()).toBe("Default file size limit set to 1,500,000 bytes.");
 
     fetchMock
       .mockResolvedValueOnce(
@@ -194,11 +195,11 @@ describe("AdminSiteBoard", () => {
     await flushPromises();
     expect(fetchMock.mock.calls[5]![1]!.body).toBe(JSON.stringify({ maxFileSizeBytes: null }));
     expect(perFile!.find(".status").text()).toBe(
-      "Back on the API's own default per-file limit, 100 MB."
+      "Default file size limit is the API's again: 100 MB."
     );
 
     const refusal = { error: "You do not have permission to perform this action." };
-    fetchMock.mockResolvedValueOnce(jsonResponse(400, refusal));
+    fetchMock.mockResolvedValueOnce(jsonResponse(403, refusal));
     await quota!.find("input").setValue("20");
     await quota!.find("form").trigger("submit");
     await flushPromises();
@@ -208,5 +209,30 @@ describe("AdminSiteBoard", () => {
     expect(quota!.find(".status").text()).toBe(refusal.error);
     expect(perFile!.find(".status--error").exists()).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(9);
+  });
+
+  it("keeps the settings and a save's line when the reload after it fails", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const wrapper = mount(AdminSiteBoard);
+    await flushPromises();
+
+    const settings = { ...someStats().settings, defaultUploadQuotaBytes: 20 * GB };
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, { message: "Settings updated successfully.", settings })
+      )
+      .mockResolvedValueOnce(jsonResponse(502))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const quota = wrapper.findAll(".setting")[0]!;
+    await quota.find("input").setValue("20");
+    await quota.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.find(".status--error").text()).toMatch(/^Failed to load the site's totals/);
+    expect(headings(wrapper)).toEqual(["Mail today", "Totals", "Upload settings"]);
+    expect(ledger(wrapper, 0)).toEqual(["Default quota For users without their own 20 GB"]);
+    expect(quota.find(".status--success").text()).toBe("Default quota set to 20 GB.");
   });
 });

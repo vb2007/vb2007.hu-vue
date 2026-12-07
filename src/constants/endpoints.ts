@@ -10,6 +10,7 @@ import type {
   AdminUserListQuery,
   AdminUserResponse,
   AdminUsersResponse,
+  AdminUserUpdateResponse,
   ClearRateLimitsBody,
   ClearRateLimitsResponse,
   LogoutUserResponse,
@@ -24,8 +25,7 @@ import type {
   SetUploadQuotaBody,
   SuspensionResponse,
   UpdateSettingsBody,
-  UpdateSettingsResponse,
-  AdminUserUpdateResponse
+  UpdateSettingsResponse
 } from "@/types/api/admin";
 import type {
   ApiKeysResponse,

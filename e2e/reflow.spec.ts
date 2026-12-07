@@ -408,18 +408,33 @@ for (const [name, fontSize, width] of [
     if (fontSize) await browserFontSize(page, fontSize);
     await page.setViewportSize({ width, height: 900 });
     api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+    // A long exact figure, which wraps rather than crowding out its label.
+    api.settings.maxFileSizeBytes = 1500000001;
     await page.goto("/admin");
-    await expect(page.getByRole("button", { name: "Save default per-file limit" })).toBeVisible();
+    await expect(page.getByText("1,500,000,001 bytes")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save default limit" })).toBeVisible();
     await expectReflow(page);
+    const row = page.locator(".ledger__row", { hasText: /^Default file size limit/ });
+    const label = await row.locator("dt").boundingBox();
+    expect(label!.width).toBeGreaterThan((await row.boundingBox())!.width / 3);
   });
 
-  test(`an admin user page's storage editors fit ${name}`, async ({ page, api }) => {
+  test(`an admin user page's and the users list's storage editors fit ${name}`, async ({
+    page,
+    api
+  }) => {
     if (fontSize) await browserFontSize(page, fontSize);
     await page.setViewportSize({ width, height: 900 });
     api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
     const anna = api.hasUser("anna", { maxFileSizeBytes: 1500000 });
     await page.goto(`/admin/users/${anna.id}`);
     await expect(page.getByRole("button", { name: "Save file size limit" })).toBeVisible();
+    await expectReflow(page);
+
+    // The users list's row opens the quota editor too.
+    await page.goto("/admin/users");
+    await page.getByRole("button", { name: "anna" }).click();
+    await expect(page.getByRole("button", { name: "Use default quota" })).toBeVisible();
     await expectReflow(page);
   });
 }

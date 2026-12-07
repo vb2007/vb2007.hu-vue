@@ -69,6 +69,8 @@ const submit = async () => {
 const useDefault = async () => {
   saved.value = "";
   if (await props.save(null)) {
+    // A reset that leaves the size as it was doesn't fire the `bytes` watcher: drop the draft here.
+    resetDraft();
     saved.value = props.texts.resetDone(formatExactBytes(props.bytes));
   }
 };

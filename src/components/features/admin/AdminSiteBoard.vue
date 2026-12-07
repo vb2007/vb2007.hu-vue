@@ -65,13 +65,29 @@ const SETTINGS: {
   {
     key: "defaultUploadQuotaBytes",
     label: "Default quota",
-    texts: Messages.Admin.defaultQuotaEditor
+    texts: {
+      form: "Set the default quota",
+      field: "New default quota",
+      unit: "Default quota unit",
+      save: "Save default quota",
+      reset: "Use API default quota",
+      saved: (size) => `Default quota set to ${size}.`,
+      resetDone: (size) => `Default quota is the API's again: ${size}.`
+    }
   },
   {
     key: "maxFileSizeBytes",
-    label: "Default per-file limit",
+    label: "Default file size limit",
     minimum: Limits.Upload.minMaxFileSizeBytes,
-    texts: Messages.Admin.defaultMaxFileSizeEditor
+    texts: {
+      form: "Set the default file size limit",
+      field: "New default limit",
+      unit: "Default limit unit",
+      save: "Save default limit",
+      reset: "Use API default limit",
+      saved: (size) => `Default file size limit set to ${size}.`,
+      resetDone: (size) => `Default file size limit is the API's again: ${size}.`
+    }
   }
 ];
 </script>
@@ -109,7 +125,8 @@ const SETTINGS: {
             </dl>
           </section>
 
-          <section v-if="stats && !statsError" class="part" aria-labelledby="site-settings">
+          <!-- Kept through a failed reload, with the figures last known, so a save's line stays. -->
+          <section v-if="stats" class="part" aria-labelledby="site-settings">
             <h3 id="site-settings" class="part__title">Upload settings</h3>
             <!-- Each setting's figure, exact, on its own ledger row, with its editor under it. -->
             <div v-for="{ key, label, minimum, texts } in SETTINGS" :key="key" class="setting">
@@ -193,7 +210,8 @@ const SETTINGS: {
 
 .ledger__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* A long exact figure takes at most half the row and wraps, leaving the label its room. */
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
   align-items: baseline;
   gap: var(--sp-3);
   padding: var(--sp-2) 0;

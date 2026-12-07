@@ -4,6 +4,9 @@ import { aMailBudget, someStats } from "@/__tests__/helpers/admin";
 import { flushPromises } from "@vue/test-utils";
 import { deferResponse, jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
 import { mountComposable } from "@/__tests__/helpers/host";
+import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
+
+const { MB, GB } = SIZE_UNITS;
 
 /** Answers each of the overview's two requests by its path, whichever goes out first. */
 const answer = (
@@ -112,9 +115,8 @@ describe("useAdminOverview", () => {
     expect(api.isLoading.value).toBe(false);
   });
 
-  it("saves one setting, shows the answer's settings at once, then loads the figures again", async () => {
-    const MB = 1024 ** 2;
-    const settings = { defaultUploadQuotaBytes: 10 * 1024 * MB, maxFileSizeBytes: 250 * MB };
+  it("saves one setting, shows its answer at once, and loads the figures again without waiting", async () => {
+    const settings = { defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 250 * MB };
     fetchMock
       .mockResolvedValueOnce(jsonResponse(200, someStats()))
       .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
@@ -127,7 +129,7 @@ describe("useAdminOverview", () => {
     const reload = [deferResponse(fetchMock), deferResponse(fetchMock)];
     const saving = saveSetting("maxFileSizeBytes", 250 * MB);
     expect(savingSetting.value).toEqual({ defaultUploadQuotaBytes: false, maxFileSizeBytes: true });
-    await vi.waitFor(() => expect(isLoading.value).toBe(true));
+    expect(await saving).toBe(true);
 
     expect(fetchMock).toHaveBeenNthCalledWith(3, "https://api.test/admin/settings", {
       method: "PATCH",
@@ -137,10 +139,12 @@ describe("useAdminOverview", () => {
     });
     expect(savingSetting.value.maxFileSizeBytes).toBe(false);
     expect(stats.value?.settings).toEqual(settings);
+    expect(isLoading.value).toBe(true);
 
     reload[0]!.respond(jsonResponse(200, { ...someStats(), settings, users: 43 }));
     reload[1]!.respond(jsonResponse(200, aMailBudget()));
-    expect(await saving).toBe(true);
+    await flushPromises();
+    expect(isLoading.value).toBe(false);
     expect(stats.value?.users).toBe(43);
     expect(settingError.value).toEqual({ defaultUploadQuotaBytes: "", maxFileSizeBytes: "" });
   });
@@ -162,7 +166,36 @@ describe("useAdminOverview", () => {
     expect(fetchMock.mock.calls[0]![1]!.body).toBe(
       JSON.stringify({ defaultUploadQuotaBytes: null })
     );
+    await flushPromises();
     expect(stats.value).toEqual(someStats());
+  });
+
+  it("takes only the saved key from each answer, whatever order two saves' answers come in", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const { stats, saveSetting, load } = useAdminOverview();
+    await load();
+
+    const quotaSave = deferResponse(fetchMock);
+    const limitSave = deferResponse(fetchMock);
+    // The reloads after each wait, and the second aborts the first.
+    for (let i = 0; i < 4; i++) deferResponse(fetchMock);
+    const quota = saveSetting("defaultUploadQuotaBytes", 20 * GB);
+    const limit = saveSetting("maxFileSizeBytes", 250 * MB);
+
+    // The limit's answer, from before the quota was stored, comes first.
+    const answer = (settings: object) =>
+      jsonResponse(200, { message: "Settings updated successfully.", settings });
+    limitSave.respond(answer({ defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 250 * MB }));
+    await limit;
+    quotaSave.respond(answer({ defaultUploadQuotaBytes: 20 * GB, maxFileSizeBytes: 100 * MB }));
+    await quota;
+
+    expect(stats.value?.settings).toEqual({
+      defaultUploadQuotaBytes: 20 * GB,
+      maxFileSizeBytes: 250 * MB
+    });
   });
 
   it("counts a saved setting as saved even when the reload after it fails", async () => {
@@ -180,6 +213,7 @@ describe("useAdminOverview", () => {
       .mockResolvedValueOnce(jsonResponse(502))
       .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
     expect(await saveSetting("maxFileSizeBytes", 1500000)).toBe(true);
+    await flushPromises();
     expect(stats.value?.settings).toEqual(settings);
     expect(statsError.value).toMatch(/^Failed to load the site's totals/);
   });

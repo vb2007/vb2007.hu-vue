@@ -56,7 +56,9 @@ export const useAdminOverview = () => {
 
   /**
    * Sets one upload setting in bytes, or `null` for the API's own default, sending only that key.
-   * The answer's settings show at once, then the figures load again. Returns whether it worked.
+   * The answer's value for that key shows at once (another save's answer may come later with an
+   * older one for the other key), and the figures load again without being waited for. Returns
+   * whether it worked.
    */
   const saveSetting = async (key: keyof AdminSettings, bytes: number | null) => {
     savingSetting.value[key] = true;
@@ -72,8 +74,8 @@ export const useAdminOverview = () => {
       settingError.value[key] = result.error;
       return false;
     }
-    if (stats.value) stats.value.settings = result.data.settings;
-    await load();
+    if (stats.value) stats.value.settings[key] = result.data.settings[key];
+    void load();
     return true;
   };
 

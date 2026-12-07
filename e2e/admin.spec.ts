@@ -60,7 +60,9 @@ test("the overview shows the site's totals and today's mail", async ({ page, api
   await expect(row("Stored").locator("dd")).toHaveText("5 MB");
   await expect(row("Sign-ups waiting").locator("dd")).toHaveText("0");
   await expect(row("Default quota", "Upload settings").locator("dd")).toHaveText("10 GB");
-  await expect(row("Default per-file limit", "Upload settings").locator("dd")).toHaveText("100 MB");
+  await expect(row("Default file size limit", "Upload settings").locator("dd")).toHaveText(
+    "100 MB"
+  );
 
   // The docs with the admin routes, named apart from the footer's public ones; checked, not followed.
   const docs = page.getByRole("link", { name: "admin API docs (opens in a new tab)", exact: true });
@@ -151,7 +153,7 @@ test("the superuser sets the site's upload defaults, which accounts without thei
   const figure = (label: string) =>
     settings.locator(".ledger__row", { hasText: new RegExp(`^${label}`) }).locator("dd");
   const quota = settings.getByRole("form", { name: "Set the default quota" });
-  const perFile = settings.getByRole("form", { name: "Set the default per-file limit" });
+  const perFile = settings.getByRole("form", { name: "Set the default file size limit" });
   await expect(figure("Default quota")).toHaveText("10 GB");
   await expect(quota.getByLabel("New default quota")).toHaveValue("10");
 
@@ -165,15 +167,15 @@ test("the superuser sets the site's upload defaults, which accounts without thei
   expect(api.settings).toEqual({ defaultUploadQuotaBytes: 20 * GB, maxFileSizeBytes: null });
 
   // The limit is refused below a byte, and stated exactly once it's set.
-  const limit = perFile.getByLabel("New default per-file limit");
+  const limit = perFile.getByLabel("New default limit");
   await limit.fill("0");
   await limit.blur();
   await expect(perFile.getByText("Enter a size of 1 byte or more.")).toBeVisible();
   await limit.fill("1500000");
-  await perFile.getByLabel("Default per-file limit unit").selectOption("B");
-  await perFile.getByRole("button", { name: "Save default per-file limit" }).click();
-  await expect(settings.getByText("Default per-file limit set to 1,500,000 bytes.")).toBeVisible();
-  await expect(figure("Default per-file limit")).toHaveText("1,500,000 bytes");
+  await perFile.getByLabel("Default limit unit").selectOption("B");
+  await perFile.getByRole("button", { name: "Save default limit" }).click();
+  await expect(settings.getByText("Default file size limit set to 1,500,000 bytes.")).toBeVisible();
+  await expect(figure("Default file size limit")).toHaveText("1,500,000 bytes");
   expect(api.settings.maxFileSizeBytes).toBe(1500000);
 
   // An account without its own goes by them on its admin page.
@@ -181,15 +183,15 @@ test("the superuser sets the site's upload defaults, which accounts without thei
   await expect(page.getByText("1,500,000 bytes per file")).toBeVisible();
   await expect(page.getByRole("meter")).toHaveAttribute("aria-valuetext", / of 20 GB$/);
 
-  // Each goes back to the API's own default.
+  // Each goes back to the API's default.
   await page.goto("/admin");
-  await perFile.getByRole("button", { name: "Reset default per-file limit" }).click();
+  await perFile.getByRole("button", { name: "Use API default limit" }).click();
   await expect(
-    settings.getByText("Back on the API's own default per-file limit, 100 MB.")
+    settings.getByText("Default file size limit is the API's again: 100 MB.")
   ).toBeVisible();
-  await expect(figure("Default per-file limit")).toHaveText("100 MB");
-  await quota.getByRole("button", { name: "Reset default quota" }).click();
-  await expect(settings.getByText("Back on the API's own default quota, 10 GB.")).toBeVisible();
+  await expect(figure("Default file size limit")).toHaveText("100 MB");
+  await quota.getByRole("button", { name: "Use API default quota" }).click();
+  await expect(settings.getByText("Default quota is the API's again: 10 GB.")).toBeVisible();
   await expect(figure("Default quota")).toHaveText("10 GB");
   expect(api.settings).toEqual({ defaultUploadQuotaBytes: null, maxFileSizeBytes: null });
 
