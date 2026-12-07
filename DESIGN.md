@@ -370,6 +370,10 @@ A row is a name, an LED state, a soft-ink note and one key, with a hairline abov
 
 **The Opener Rule.** A row's opener is a secondary key. The form it opens carries the primary key, with a ghost Cancel beside it.
 
+### Size editor (`AdminSizeEditor.vue`)
+
+A size in bytes as an amount and a unit (B, kB, MB, GB, TB), with the primary Save key and a secondary Use default. It opens on the size in force, in the largest unit that states it exactly (down to bytes), so opening it or saving another field never rewrites a size. A limit is stated exactly too (`formatExactBytes`, e.g. "1,500,000 bytes"), never rounded. On an admin user page, Upload storage stacks the quota and the per-file limit, each with its figure and note beside its editor (under it below 40rem), with a hairline between them.
+
 ### Code sheet (`PasteContent.vue`)
 
 A paste as a well with an edge border, a line-number gutter in soft ink and the syntax hues. A Markdown paste renders as a page on the panel colour.
