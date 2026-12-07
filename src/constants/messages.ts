@@ -704,6 +704,7 @@ export class Messages {
       "There's no account with this ID. It may have been deleted.";
     static readonly quotaFailed: string = "Failed to change the quota";
     static readonly maxFileSizeFailed: string = "Failed to change the file size limit";
+    static readonly settingFailed: string = "Failed to change the upload setting";
     /** `min` is already formatted, e.g. "1 byte"; "0" for a quota. */
     static invalidSize(min: string): string {
       return `Enter a size of ${min} or more.`;

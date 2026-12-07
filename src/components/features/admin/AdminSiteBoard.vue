@@ -1,14 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import { Limits } from "@/constants/limits";
 import { Messages } from "@/constants/messages";
 import { useAdminOverview } from "@/composables/useAdminOverview";
-import { formatBytes } from "@/scripts/utility/sizeUtil";
+import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
 import BaseButton from "@/components/ui/BaseButton.vue";
 import StationBoard from "@/components/ui/StationBoard.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
+import type { AdminSettings } from "@/types/api/admin";
+import AdminSizeEditor from "./AdminSizeEditor.vue";
 import MailBudgetMeter from "./MailBudgetMeter.vue";
 
-const { stats, statsError, mailBudget, mailBudgetError, isLoading, load } = useAdminOverview();
+const {
+  stats,
+  statsError,
+  mailBudget,
+  mailBudgetError,
+  isLoading,
+  load,
+  savingSetting,
+  settingError,
+  saveSetting
+} = useAdminOverview();
 onMounted(load);
 
 /** The ledger's rows: a label, its figure, and what the figure counts when the label alone doesn't say. */
@@ -36,17 +49,38 @@ const totals = computed(() => {
   ];
 });
 
-const settings = computed(() => {
-  const { defaultUploadQuotaBytes, maxFileSizeBytes } = stats.value!.settings;
-  return [
-    {
-      label: "Default quota",
-      figure: formatBytes(defaultUploadQuotaBytes),
-      about: "For users without their own"
-    },
-    { label: "Largest file", figure: formatBytes(maxFileSizeBytes), about: "Per upload" }
-  ];
-});
+/**
+ * The API doesn't say whether a setting is the superuser's or its own default, so the reset key
+ * always works (a reset on the default changes nothing) and its line names the size it lands on.
+ */
+const backOnDefault = (size: string) => `Back on the API's own default, ${size}.`;
+
+/**
+ * Each upload setting: its label, the smallest size the API takes for it, and its editor's noun
+ * and reset key, named apart from the other editor's.
+ */
+const SETTINGS: {
+  key: keyof AdminSettings;
+  label: string;
+  minimum: number;
+  noun: string;
+  reset: string;
+}[] = [
+  {
+    key: "defaultUploadQuotaBytes",
+    label: "Default quota",
+    minimum: 0,
+    noun: "default quota",
+    reset: "Reset default quota"
+  },
+  {
+    key: "maxFileSizeBytes",
+    label: "Default per-file limit",
+    minimum: Limits.Upload.minMaxFileSizeBytes,
+    noun: "default per-file limit",
+    reset: "Reset default per-file limit"
+  }
+];
 </script>
 
 <template>
@@ -84,15 +118,35 @@ const settings = computed(() => {
 
           <section v-if="stats && !statsError" class="part" aria-labelledby="site-settings">
             <h3 id="site-settings" class="part__title">Upload settings</h3>
-            <dl class="ledger">
-              <div v-for="row in settings" :key="row.label" class="ledger__row">
-                <dt>
-                  {{ row.label }}
-                  <span class="ledger__about">{{ row.about }}</span>
-                </dt>
-                <dd>{{ row.figure }}</dd>
-              </div>
-            </dl>
+            <!-- Each setting's figure, exact, on its own ledger row, with its editor under it. -->
+            <div
+              v-for="{ key, label, minimum, noun, reset } in SETTINGS"
+              :key="key"
+              class="setting"
+            >
+              <dl class="ledger">
+                <div class="ledger__row">
+                  <dt>
+                    {{ label }}
+                    <span class="ledger__about">For users without their own</span>
+                  </dt>
+                  <dd>{{ formatExactBytes(stats.settings[key]) }}</dd>
+                </div>
+              </dl>
+              <StatusMessage v-if="settingError[key]" tone="error">{{
+                settingError[key]
+              }}</StatusMessage>
+              <AdminSizeEditor
+                :bytes="stats.settings[key]"
+                :is-custom="true"
+                :saving="savingSetting[key]"
+                :noun="noun"
+                :minimum="minimum"
+                :save="(bytes) => saveSetting(key, bytes)"
+                :reset-label="reset"
+                :reset-done="backOnDefault"
+              />
+            </div>
           </section>
         </div>
       </div>
@@ -126,6 +180,16 @@ const settings = computed(() => {
   display: grid;
   align-content: start;
   gap: var(--sp-6);
+}
+
+/* A setting's ledger row, then its editor; a little more room before the next setting. */
+.setting {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.setting + .setting {
+  padding-top: var(--sp-2);
 }
 
 .part__note {

@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import AdminSiteBoard from "@/components/features/admin/AdminSiteBoard.vue";
+import AdminSizeEditor from "@/components/features/admin/AdminSizeEditor.vue";
 import MailBudgetMeter from "@/components/features/admin/MailBudgetMeter.vue";
 import BaseButton from "@/components/ui/BaseButton.vue";
 import { aMailBudget, someStats } from "@/__tests__/helpers/admin";
 import { deferResponse, jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
+import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
+
+const { MB, GB } = SIZE_UNITS;
 
 const ledger = (wrapper: ReturnType<typeof mount>, index: number) =>
   wrapper
@@ -68,9 +72,29 @@ describe("AdminSiteBoard", () => {
       "Stored All uploads together 500 MB",
       "Sign-ups waiting For their e-mail code 3"
     ]);
-    expect(ledger(wrapper, 1)).toEqual([
+    // Each setting on its own ledger, stated exactly, with its editor under it.
+    expect([...ledger(wrapper, 1), ...ledger(wrapper, 2)]).toEqual([
       "Default quota For users without their own 10 GB",
-      "Largest file Per upload 100 MB"
+      "Default per-file limit For users without their own 100 MB"
+    ]);
+    const editors = wrapper.findAllComponents(AdminSizeEditor);
+    expect(editors.map((editor) => editor.props())).toMatchObject([
+      {
+        bytes: 10 * GB,
+        isCustom: true,
+        saving: false,
+        noun: "default quota",
+        minimum: 0,
+        resetLabel: "Reset default quota"
+      },
+      {
+        bytes: 100 * MB,
+        isCustom: true,
+        saving: false,
+        noun: "default per-file limit",
+        minimum: 1,
+        resetLabel: "Reset default per-file limit"
+      }
     ]);
   });
 
@@ -94,7 +118,7 @@ describe("AdminSiteBoard", () => {
     const wrapper = mount(AdminSiteBoard);
     await flushPromises();
 
-    expect(wrapper.findAll(".ledger")).toHaveLength(2);
+    expect(wrapper.findAll(".ledger")).toHaveLength(3);
     expect(wrapper.find(".status").text()).toBe("Error connecting to server");
     expect(wrapper.findComponent(MailBudgetMeter).exists()).toBe(false);
   });
@@ -110,7 +134,7 @@ describe("AdminSiteBoard", () => {
     const mail = deferResponse(fetchMock);
     await wrapper.findComponent(BaseButton).trigger("click");
     expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(wrapper.findAll(".ledger")).toHaveLength(2);
+    expect(wrapper.findAll(".ledger")).toHaveLength(3);
 
     stats.respond(jsonResponse(200, { ...someStats(), users: 43 }));
     mail.respond(jsonResponse(200, aMailBudget({ sentToday: 13 })));
@@ -118,5 +142,59 @@ describe("AdminSiteBoard", () => {
     expect(ledger(wrapper, 0)[0]).toBe("Users 43");
     expect(wrapper.find(".status").exists()).toBe(false);
     expect(wrapper.findComponent(MailBudgetMeter).props("budget").sentToday).toBe(13);
+  });
+
+  it("sets each setting, puts it back on the API's default, and shows a refusal beside it", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const wrapper = mount(AdminSiteBoard);
+    await flushPromises();
+    const [quota, perFile] = wrapper.findAll(".setting");
+
+    // The answer's settings, then the reloaded figures.
+    const raised = { defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 1500000 };
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, { message: "Settings updated successfully.", settings: raised })
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { ...someStats(), settings: raised }))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    await perFile!.find("input").setValue("1500000");
+    await perFile!.find("select").setValue("B");
+    await perFile!.find("form").trigger("submit");
+    await flushPromises();
+    expect(fetchMock.mock.calls[2]![1]!.body).toBe(JSON.stringify({ maxFileSizeBytes: 1500000 }));
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(ledger(wrapper, 2)).toEqual([
+      "Default per-file limit For users without their own 1,500,000 bytes"
+    ]);
+    expect(perFile!.find(".status").text()).toBe("Default per-file limit set to 1,500,000 bytes.");
+
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          message: "Settings updated successfully.",
+          settings: someStats().settings
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    await perFile!.findAll("button")[1]!.trigger("click");
+    await flushPromises();
+    expect(fetchMock.mock.calls[5]![1]!.body).toBe(JSON.stringify({ maxFileSizeBytes: null }));
+    expect(perFile!.find(".status").text()).toBe("Back on the API's own default, 100 MB.");
+
+    const refusal = { error: "You do not have permission to perform this action." };
+    fetchMock.mockResolvedValueOnce(jsonResponse(400, refusal));
+    await quota!.find("input").setValue("20");
+    await quota!.find("form").trigger("submit");
+    await flushPromises();
+    expect(fetchMock.mock.calls[8]![1]!.body).toBe(
+      JSON.stringify({ defaultUploadQuotaBytes: 20 * GB })
+    );
+    expect(quota!.find(".status").text()).toBe(refusal.error);
+    expect(perFile!.find(".status--error").exists()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 });

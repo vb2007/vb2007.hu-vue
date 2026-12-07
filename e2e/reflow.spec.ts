@@ -404,6 +404,15 @@ for (const [name, fontSize, width] of [
   ["a 320 px window", 0, 320],
   ["a 32 px browser font size", 32, 640]
 ] as const) {
+  test(`the admin overview's upload settings fit ${name}`, async ({ page, api }) => {
+    if (fontSize) await browserFontSize(page, fontSize);
+    await page.setViewportSize({ width, height: 900 });
+    api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+    await page.goto("/admin");
+    await expect(page.getByRole("button", { name: "Save default per-file limit" })).toBeVisible();
+    await expectReflow(page);
+  });
+
   test(`an admin user page's storage editors fit ${name}`, async ({ page, api }) => {
     if (fontSize) await browserFontSize(page, fontSize);
     await page.setViewportSize({ width, height: 900 });

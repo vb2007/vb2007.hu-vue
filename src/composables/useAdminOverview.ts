@@ -3,7 +3,7 @@ import { Endpoints } from "@/constants/endpoints";
 import { Messages } from "@/constants/messages";
 import { apiRequest } from "@/scripts/api/client";
 import { useLatestRequest } from "@/composables/useLatestRequest";
-import type { AdminStatsResponse, MailBudgetResponse } from "@/types/api/admin";
+import type { AdminSettings, AdminStatsResponse, MailBudgetResponse } from "@/types/api/admin";
 
 /**
  * The admin overview's figures: the site's totals and today's mail, each loaded and failing on its
@@ -45,5 +45,47 @@ export const useAdminOverview = () => {
     if (!signal.aborted) isLoading.value = false;
   };
 
-  return { stats, statsError, mailBudget, mailBudgetError, isLoading, load };
+  const savingSetting = ref<Record<keyof AdminSettings, boolean>>({
+    defaultUploadQuotaBytes: false,
+    maxFileSizeBytes: false
+  });
+  const settingError = ref<Record<keyof AdminSettings, string>>({
+    defaultUploadQuotaBytes: "",
+    maxFileSizeBytes: ""
+  });
+
+  /**
+   * Sets one upload setting in bytes, or `null` for the API's own default, sending only that key.
+   * The answer's settings show at once, then the figures load again. Returns whether it worked.
+   */
+  const saveSetting = async (key: keyof AdminSettings, bytes: number | null) => {
+    savingSetting.value[key] = true;
+    settingError.value[key] = "";
+
+    const result = await apiRequest(Endpoints.Admin.updateSettings, {
+      body: { [key]: bytes },
+      failure: Messages.Admin.settingFailed
+    });
+
+    savingSetting.value[key] = false;
+    if (!result.ok) {
+      settingError.value[key] = result.error;
+      return false;
+    }
+    if (stats.value) stats.value.settings = result.data.settings;
+    await load();
+    return true;
+  };
+
+  return {
+    stats,
+    statsError,
+    mailBudget,
+    mailBudgetError,
+    isLoading,
+    load,
+    savingSetting,
+    settingError,
+    saveSetting
+  };
 };
