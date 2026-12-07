@@ -579,7 +579,10 @@ test("the page goes by the account's own file size limit, and catches up when th
 
   // A limit that isn't a round size is stated exactly, and a larger file is refused before it's sent.
   await expect(page.getByText(/^Up to 1,500,000 bytes each\./)).toBeVisible();
-  await input.setInputFiles(png("big.png", 1500001));
+  // Each step waits for the usage it asks for, so the admin's change can't race it.
+  const usageReload = () =>
+    page.waitForResponse((response) => response.url().endsWith("/uploads/usage"));
+  await Promise.all([usageReload(), input.setInputFiles(png("big.png", 1500001))]);
   await expect(queue.getByText("The file is over the limit of 1,500,000 bytes.")).toBeVisible();
   expect(sent).toHaveLength(0);
 
@@ -590,7 +593,7 @@ test("the page goes by the account's own file size limit, and catches up when th
   await retry.click();
   await expect(page.getByText(/^Up to 2 MB each\./)).toBeVisible();
   expect(sent).toHaveLength(0);
-  await retry.click();
+  await Promise.all([usageReload(), retry.click()]);
   await expect(queue.getByText(/^Uploaded/)).toBeVisible();
   expect(sent).toHaveLength(1);
 

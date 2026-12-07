@@ -60,7 +60,9 @@ test("the overview shows the site's totals and today's mail", async ({ page, api
   await expect(row("Stored").locator("dd")).toHaveText("5 MB");
   await expect(row("Sign-ups waiting").locator("dd")).toHaveText("0");
   await expect(row("Default quota", "Upload settings").locator("dd")).toHaveText("10 GB");
-  await expect(row("Largest file", "Upload settings").locator("dd")).toHaveText("100 MB");
+  await expect(row("Default file size limit", "Upload settings").locator("dd")).toHaveText(
+    "100 MB"
+  );
 
   // The docs with the admin routes, named apart from the footer's public ones; checked, not followed.
   const docs = page.getByRole("link", { name: "admin API docs (opens in a new tab)", exact: true });
@@ -134,6 +136,110 @@ test("the overview's totals and mail fail on their own, and Refresh tries again"
   await expect(page.getByText(/^Failed to load the site's totals/)).toHaveCount(0);
   await expect(page.locator(".ledger__row", { hasText: /^Users/ }).locator("dd")).toHaveText("1");
   await expect(page.getByText("4 of 250 sent")).toBeVisible();
+});
+
+test("the superuser sets the site's upload defaults, which accounts without their own follow", async ({
+  page,
+  api
+}) => {
+  const MB = 1024 ** 2;
+  api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+  api.hasUser("vb2007");
+  const anna = api.hasUser("anna");
+  api.hasUser("milo", { maxFileSizeBytes: 50 * MB });
+
+  await page.goto("/admin");
+  const settings = page.getByRole("region", { name: "Upload settings" });
+  const figure = (label: string) =>
+    settings.locator(".ledger__row", { hasText: new RegExp(`^${label}`) }).locator("dd");
+  const quota = settings.getByRole("form", { name: "Set the default quota" });
+  const perFile = settings.getByRole("form", { name: "Set the default file size limit" });
+  await expect(figure("Default quota")).toHaveText("10 GB");
+  await expect(quota.getByLabel("New default quota")).toHaveValue("10");
+
+  // Saving loads the overview again: a paste made since shows in the totals.
+  api.hasPaste("since");
+  await quota.getByLabel("New default quota").fill("20");
+  await quota.getByRole("button", { name: "Save default quota" }).click();
+  await expect(settings.getByText("Default quota set to 20 GB.")).toBeVisible();
+  await expect(figure("Default quota")).toHaveText("20 GB");
+  await expect(page.locator(".ledger__row", { hasText: /^Pastes/ }).locator("dd")).toHaveText("1");
+  expect(api.settings).toEqual({ defaultUploadQuotaBytes: 20 * GB, maxFileSizeBytes: null });
+
+  // The limit is refused below a byte, and stated exactly once it's set.
+  const limit = perFile.getByLabel("New default limit");
+  await limit.fill("0");
+  await limit.blur();
+  await expect(perFile.getByText("Enter a size of 1 byte or more.")).toBeVisible();
+  await limit.fill("1500000");
+  await perFile.getByLabel("Default limit unit").selectOption("B");
+  await perFile.getByRole("button", { name: "Save default limit" }).click();
+  await expect(settings.getByText("Default file size limit set to 1,500,000 bytes.")).toBeVisible();
+  await expect(figure("Default file size limit")).toHaveText("1,500,000 bytes");
+  expect(api.settings.maxFileSizeBytes).toBe(1500000);
+
+  // An account without its own goes by them on its admin page.
+  await page.goto(`/admin/users/${anna.id}`);
+  await expect(page.getByText("1,500,000 bytes per file")).toBeVisible();
+  await expect(page.getByRole("meter")).toHaveAttribute("aria-valuetext", / of 20 GB$/);
+
+  // Each goes back to the API's default.
+  await page.goto("/admin");
+  await perFile.getByRole("button", { name: "Use API default limit" }).click();
+  await expect(
+    settings.getByText("Default file size limit is the API's again: 100 MB.")
+  ).toBeVisible();
+  await expect(figure("Default file size limit")).toHaveText("100 MB");
+  await quota.getByRole("button", { name: "Use API default quota" }).click();
+  await expect(settings.getByText("Default quota is the API's again: 10 GB.")).toBeVisible();
+  await expect(figure("Default quota")).toHaveText("10 GB");
+  expect(api.settings).toEqual({ defaultUploadQuotaBytes: null, maxFileSizeBytes: null });
+
+  // The route's refusals, in the API's order, storing nothing unless both values pass.
+  const patch = (body: unknown) => callApi(page, api, "PATCH", "/admin/settings", body);
+  const nothing = {
+    status: 400,
+    body: { error: "Nothing to update: send defaultUploadQuotaBytes or maxFileSizeBytes." }
+  };
+  const badQuota = {
+    status: 400,
+    body: {
+      error:
+        "defaultUploadQuotaBytes must be a whole number of bytes from 0, or null to go back to UPLOAD_USER_QUOTA_MB."
+    }
+  };
+  expect(await patch({})).toEqual(nothing);
+  expect(await patch({ maxFileSize: 5 })).toEqual(nothing);
+  expect(await patch({ defaultUploadQuotaBytes: -1, maxFileSizeBytes: 0 })).toEqual(badQuota);
+  expect(await patch({ defaultUploadQuotaBytes: 5 * GB, maxFileSizeBytes: 0 })).toEqual({
+    status: 400,
+    body: {
+      error:
+        "maxFileSizeBytes must be a whole number of bytes from 1, or null to go back to UPLOAD_MAX_FILESIZE."
+    }
+  });
+  expect(await patch({ defaultUploadQuotaBytes: "5" })).toEqual(badQuota);
+  expect(api.settings).toEqual({ defaultUploadQuotaBytes: null, maxFileSizeBytes: null });
+  expect(await patch({ maxFileSizeBytes: 2 * MB })).toEqual({
+    status: 200,
+    body: {
+      message: "Settings updated successfully.",
+      settings: { defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 2 * MB }
+    }
+  });
+
+  // An account without its own limit picks the new default up on its upload page; one with its own keeps it.
+  api.loggedInAs("anna@example.com", "anna");
+  await page.goto("/upload");
+  await expect(page.getByText(/^Up to 2 MB each\./)).toBeVisible();
+  api.loggedInAs("milo@example.com", "milo");
+  await page.goto("/upload");
+  await expect(page.getByText(/^Up to 50 MB each\./)).toBeVisible();
+
+  expect(await patch({ maxFileSizeBytes: null })).toEqual({
+    status: 403,
+    body: { error: "You do not have permission to perform this action." }
+  });
 });
 
 test("logging out on an admin page leaves the gate in full view", async ({
@@ -210,12 +316,12 @@ test("the superuser finds a user and changes their quota", async ({ page, api, i
   await expect(page.getByText("Quota set to 25 GB.")).toBeVisible();
   await expect(page.getByText("9.5 GB of 25 GB")).toBeVisible();
   await expect(page.getByText("Custom quota")).toBeVisible();
-  expect(api.users[1].uploads).toMatchObject({ quotaBytes: 25 * GB, hasCustomQuota: true });
+  expect(api.users[1].uploads.customQuotaBytes).toBe(25 * GB);
 
   await page.getByRole("button", { name: "Use default quota" }).click();
   await expect(page.getByText("Back on the default quota, 10 GB.")).toBeVisible();
   await expect(page.getByText("Custom quota")).toHaveCount(0);
-  expect(api.users[1].uploads.hasCustomQuota).toBe(false);
+  expect(api.users[1].uploads.customQuotaBytes).toBeNull();
 });
 
 test("the superuser browses a user's uploads and moderates them", async ({ page, api }) => {
@@ -483,7 +589,7 @@ test("the superuser opens a user's page from the list", async ({ page, api }) =>
   await expect(page.getByText("Quota set to 20 GB.")).toBeVisible();
   await expect(page.getByText("12 GB of 20 GB")).toBeVisible();
   await expect(page.getByText("Over by")).toHaveCount(0);
-  expect(anna.uploads).toMatchObject({ quotaBytes: 20 * GB, hasCustomQuota: true });
+  expect(anna.uploads.customQuotaBytes).toBe(20 * GB);
   // The details stay once the quota's answer is in.
   await expect(fact("GitHub")).toHaveText("@anna-gh");
 

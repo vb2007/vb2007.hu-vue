@@ -4,6 +4,9 @@ import { aMailBudget, someStats } from "@/__tests__/helpers/admin";
 import { flushPromises } from "@vue/test-utils";
 import { deferResponse, jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
 import { mountComposable } from "@/__tests__/helpers/host";
+import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
+
+const { MB, GB } = SIZE_UNITS;
 
 /** Answers each of the overview's two requests by its path, whichever goes out first. */
 const answer = (
@@ -110,6 +113,147 @@ describe("useAdminOverview", () => {
     expect(api.statsError.value).toBe("");
     expect(api.mailBudgetError.value).toBe("");
     expect(api.isLoading.value).toBe(false);
+  });
+
+  it("saves one setting, shows its answer at once, and loads the figures again without waiting", async () => {
+    const settings = { defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 250 * MB };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const { stats, savingSetting, settingError, saveSetting, isLoading, load } = useAdminOverview();
+    await load();
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, { message: "Settings updated successfully.", settings })
+    );
+    const reload = [deferResponse(fetchMock), deferResponse(fetchMock)];
+    const saving = saveSetting("maxFileSizeBytes", 250 * MB);
+    expect(savingSetting.value).toEqual({ defaultUploadQuotaBytes: false, maxFileSizeBytes: true });
+    expect(await saving).toBe(true);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(3, "https://api.test/admin/settings", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ maxFileSizeBytes: 250 * MB })
+    });
+    expect(savingSetting.value.maxFileSizeBytes).toBe(false);
+    expect(stats.value?.settings).toEqual(settings);
+    expect(isLoading.value).toBe(true);
+
+    reload[0]!.respond(jsonResponse(200, { ...someStats(), settings, users: 43 }));
+    reload[1]!.respond(jsonResponse(200, aMailBudget()));
+    await flushPromises();
+    expect(isLoading.value).toBe(false);
+    expect(stats.value?.users).toBe(43);
+    expect(settingError.value).toEqual({ defaultUploadQuotaBytes: "", maxFileSizeBytes: "" });
+  });
+
+  it("sends null to go back to the API's default", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          message: "Settings updated successfully.",
+          settings: someStats().settings
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const { stats, saveSetting } = useAdminOverview();
+
+    // Saved before the figures first arrive: the reload brings them.
+    expect(await saveSetting("defaultUploadQuotaBytes", null)).toBe(true);
+    expect(fetchMock.mock.calls[0]![1]!.body).toBe(
+      JSON.stringify({ defaultUploadQuotaBytes: null })
+    );
+    await flushPromises();
+    expect(stats.value).toEqual(someStats());
+  });
+
+  it.each(["limit", "quota"] as const)(
+    "takes only the saved key from each answer, the %s's answer coming first",
+    async (first) => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(200, someStats()))
+        .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+      const { stats, saveSetting, load } = useAdminOverview();
+      await load();
+
+      const quotaSave = deferResponse(fetchMock);
+      const limitSave = deferResponse(fetchMock);
+      // The reloads after each wait, and the second aborts the first.
+      for (let i = 0; i < 4; i++) deferResponse(fetchMock);
+      const saves = {
+        quota: saveSetting("defaultUploadQuotaBytes", 20 * GB),
+        limit: saveSetting("maxFileSizeBytes", 250 * MB)
+      };
+
+      // Each answer was made before the other save was stored, so its other key is the old one.
+      const answer = (settings: object) =>
+        jsonResponse(200, { message: "Settings updated successfully.", settings });
+      const answers = {
+        quota: () =>
+          quotaSave.respond(
+            answer({ defaultUploadQuotaBytes: 20 * GB, maxFileSizeBytes: 100 * MB })
+          ),
+        limit: () =>
+          limitSave.respond(
+            answer({ defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 250 * MB })
+          )
+      };
+      const second = first === "limit" ? "quota" : "limit";
+      answers[first]();
+      await saves[first];
+      answers[second]();
+      await saves[second];
+
+      expect(stats.value?.settings).toEqual({
+        defaultUploadQuotaBytes: 20 * GB,
+        maxFileSizeBytes: 250 * MB
+      });
+    }
+  );
+
+  it("counts a saved setting as saved even when the reload after it fails", async () => {
+    const settings = { ...someStats().settings, maxFileSizeBytes: 1500000 };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const { stats, statsError, saveSetting, load } = useAdminOverview();
+    await load();
+
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, { message: "Settings updated successfully.", settings })
+      )
+      .mockResolvedValueOnce(jsonResponse(502))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    expect(await saveSetting("maxFileSizeBytes", 1500000)).toBe(true);
+    await flushPromises();
+    expect(stats.value?.settings).toEqual(settings);
+    expect(statsError.value).toMatch(/^Failed to load the site's totals/);
+  });
+
+  it("shows a refused setting beside it alone, and loads nothing again", async () => {
+    const refusal = {
+      error:
+        "defaultUploadQuotaBytes must be a whole number of bytes from 0, or null to go back to UPLOAD_USER_QUOTA_MB."
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse(400, refusal));
+    const { savingSetting, settingError, saveSetting } = useAdminOverview();
+
+    expect(await saveSetting("defaultUploadQuotaBytes", 5)).toBe(false);
+    expect(settingError.value).toEqual({
+      defaultUploadQuotaBytes: refusal.error,
+      maxFileSizeBytes: ""
+    });
+    expect(savingSetting.value.defaultUploadQuotaBytes).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // The next try clears it.
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    await saveSetting("defaultUploadQuotaBytes", 6);
+    expect(settingError.value.defaultUploadQuotaBytes).toBe("Error connecting to server");
   });
 
   it("aborts its loads when the page goes away", async () => {

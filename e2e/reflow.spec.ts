@@ -404,6 +404,21 @@ for (const [name, fontSize, width] of [
   ["a 320 px window", 0, 320],
   ["a 32 px browser font size", 32, 640]
 ] as const) {
+  test(`the admin overview's upload settings fit ${name}`, async ({ page, api }) => {
+    if (fontSize) await browserFontSize(page, fontSize);
+    await page.setViewportSize({ width, height: 900 });
+    api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+    // A long exact figure, which wraps rather than crowding out its label.
+    api.settings.maxFileSizeBytes = 1500000001;
+    await page.goto("/admin");
+    await expect(page.getByText("1,500,000,001 bytes")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save default limit" })).toBeVisible();
+    await expectReflow(page);
+    const row = page.locator(".ledger__row", { hasText: /^Default file size limit/ });
+    const label = await row.locator("dt").boundingBox();
+    expect(label!.width).toBeGreaterThan((await row.boundingBox())!.width / 3);
+  });
+
   test(`an admin user page's and the users list's storage editors fit ${name}`, async ({
     page,
     api

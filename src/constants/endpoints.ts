@@ -23,7 +23,9 @@ import type {
   SetSuspensionBody,
   SetUploadMaxFileSizeBody,
   SetUploadQuotaBody,
-  SuspensionResponse
+  SuspensionResponse,
+  UpdateSettingsBody,
+  UpdateSettingsResponse
 } from "@/types/api/admin";
 import type {
   ApiKeysResponse,
@@ -660,6 +662,12 @@ export class Endpoints {
     static readonly stats = defineEndpoint<undefined, AdminStatsResponse>()({
       method: HttpMethod.Get,
       path: "/admin/stats",
+      credentials: true
+    });
+    /** The default quota and file size limit, for users without their own. */
+    static readonly updateSettings = defineEndpoint<UpdateSettingsBody, UpdateSettingsResponse>()({
+      method: HttpMethod.Patch,
+      path: "/admin/settings",
       credentials: true
     });
     static readonly mailBudget = defineEndpoint<undefined, MailBudgetResponse>()({

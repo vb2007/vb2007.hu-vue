@@ -21,7 +21,7 @@ const props = withDefaults(
     /** Whether `bytes` is set here rather than the default; its reset key waits for it. */
     isCustom: boolean;
     saving: boolean;
-    /** Its copy, whole strings (e.g. `Messages.Admin.quotaEditor(username)`). */
+    /** Its copy, whole strings the caller builds (e.g. `AdminQuotaEditor`'s). */
     texts: SizeEditorTexts;
     /** Saves a size in bytes, or `null` for the default. Resolves to whether it worked. */
     save: (bytes: number | null) => Promise<boolean>;
@@ -69,6 +69,8 @@ const submit = async () => {
 const useDefault = async () => {
   saved.value = "";
   if (await props.save(null)) {
+    // A reset that leaves the size as it was doesn't fire the `bytes` watcher: drop the draft here.
+    resetDraft();
     saved.value = props.texts.resetDone(formatExactBytes(props.bytes));
   }
 };

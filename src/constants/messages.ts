@@ -704,6 +704,7 @@ export class Messages {
       "There's no account with this ID. It may have been deleted.";
     static readonly quotaFailed: string = "Failed to change the quota";
     static readonly maxFileSizeFailed: string = "Failed to change the file size limit";
+    static readonly settingFailed: string = "Failed to change the upload setting";
     static readonly sizeNotANumber: string =
       "Enter the size in plain digits, with a decimal point if needed.";
     static readonly sizeNotWholeBytes: string = "Enter a whole number of bytes.";

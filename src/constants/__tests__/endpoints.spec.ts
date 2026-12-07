@@ -89,6 +89,7 @@ describe("Endpoints", () => {
     [Endpoints.Admin.removePendingRegistration, "DELETE", "/admin/pending-registrations/:id", true],
     [Endpoints.Admin.clearRateLimits, "DELETE", "/admin/rate-limits", true],
     [Endpoints.Admin.stats, "GET", "/admin/stats", true],
+    [Endpoints.Admin.updateSettings, "PATCH", "/admin/settings", true],
     [Endpoints.Admin.mailBudget, "GET", "/admin/mail-budget", true]
   ])("declares %o", (endpoint, method, path, credentials) => {
     expect(endpoint).toMatchObject({ method, path, credentials });

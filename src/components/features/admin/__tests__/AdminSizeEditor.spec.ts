@@ -46,4 +46,25 @@ describe("AdminSizeEditor", () => {
     expect(save).toHaveBeenLastCalledWith(null);
     expect(wrapper.find(".status").text()).toBe("Back on the API's setting, 5 GB.");
   });
+
+  it("drops a draft and its error once a reset leaves the size as it was", async () => {
+    const save = vi.fn(async () => true);
+    const wrapper = mount(AdminSizeEditor, {
+      props: { bytes: 10 * GB, isCustom: true, saving: false, texts, save }
+    });
+    const input = wrapper.find("input");
+
+    await input.setValue("abc");
+    await input.trigger("blur");
+    expect(wrapper.find(".field__error").exists()).toBe(true);
+
+    await wrapper.findAll("button")[1]!.trigger("click");
+    await flushPromises();
+    expect(save).toHaveBeenCalledWith(null);
+    expect((input.element as HTMLInputElement).value).toBe("10");
+    expect(wrapper.find("select").element.value).toBe("GB");
+    expect(wrapper.find(".status").text()).toBe("Back on the API's setting, 10 GB.");
+    expect(wrapper.find("button[type='submit']").attributes("disabled")).toBeDefined();
+    expect(wrapper.find(".field__error").exists()).toBe(false);
+  });
 });
