@@ -5,6 +5,7 @@ import AdminSiteBoard from "@/components/features/admin/AdminSiteBoard.vue";
 import AdminSizeEditor from "@/components/features/admin/AdminSizeEditor.vue";
 import MailBudgetMeter from "@/components/features/admin/MailBudgetMeter.vue";
 import BaseButton from "@/components/ui/BaseButton.vue";
+import { Messages } from "@/constants/messages";
 import { aMailBudget, someStats } from "@/__tests__/helpers/admin";
 import { deferResponse, jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
 import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
@@ -83,19 +84,28 @@ describe("AdminSiteBoard", () => {
         bytes: 10 * GB,
         isCustom: true,
         saving: false,
-        noun: "default quota",
-        minimum: 0,
-        resetLabel: "Reset default quota"
+        texts: Messages.Admin.defaultQuotaEditor,
+        minimum: 0
       },
       {
         bytes: 100 * MB,
         isCustom: true,
         saving: false,
-        noun: "default per-file limit",
-        minimum: 1,
-        resetLabel: "Reset default per-file limit"
+        texts: Messages.Admin.defaultMaxFileSizeEditor,
+        minimum: 1
       }
     ]);
+    // Their copy names each setting apart.
+    const { saved, resetDone, ...names } = Messages.Admin.defaultQuotaEditor;
+    expect(names).toEqual({
+      form: "Set the default quota",
+      field: "New default quota",
+      unit: "Default quota unit",
+      save: "Save default quota",
+      reset: "Reset default quota"
+    });
+    expect(saved("20 GB")).toBe("Default quota set to 20 GB.");
+    expect(resetDone("10 GB")).toBe("Back on the API's own default quota, 10 GB.");
   });
 
   it("shows each part's failure on its own", async () => {
@@ -183,7 +193,9 @@ describe("AdminSiteBoard", () => {
     await perFile!.findAll("button")[1]!.trigger("click");
     await flushPromises();
     expect(fetchMock.mock.calls[5]![1]!.body).toBe(JSON.stringify({ maxFileSizeBytes: null }));
-    expect(perFile!.find(".status").text()).toBe("Back on the API's own default, 100 MB.");
+    expect(perFile!.find(".status").text()).toBe(
+      "Back on the API's own default per-file limit, 100 MB."
+    );
 
     const refusal = { error: "You do not have permission to perform this action." };
     fetchMock.mockResolvedValueOnce(jsonResponse(400, refusal));

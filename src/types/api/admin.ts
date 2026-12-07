@@ -76,7 +76,7 @@ export interface SetUploadQuotaBody {
 }
 
 /** `PATCH /admin/users/:id/upload-quota` and `PATCH /admin/users/:id/upload-max-file-size` */
-export interface UploadQuotaResponse extends MessageResponse {
+export interface AdminUserUpdateResponse extends MessageResponse {
   user: AdminUser;
 }
 

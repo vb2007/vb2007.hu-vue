@@ -133,7 +133,7 @@ describe("validateFile", () => {
 
   it("rejects a file over the size limit", () => {
     expect(validateFile(aFile("big.png", 10 * MB + 1), someUsage())).toBe(
-      "The file is larger than the 10 MB limit."
+      "The file is over the limit of 10 MB."
     );
   });
 
@@ -141,7 +141,7 @@ describe("validateFile", () => {
     const usage = someUsage({ maxFileSizeBytes: 1500000 });
     expect(validateFile(aFile("a.png", 1500000), usage)).toBe("");
     expect(validateFile(aFile("big.png", 1500001), usage)).toBe(
-      "The file is larger than the 1,500,000 bytes limit."
+      "The file is over the limit of 1,500,000 bytes."
     );
   });
 

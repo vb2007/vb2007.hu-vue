@@ -7,6 +7,7 @@ import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
 import BaseButton from "@/components/ui/BaseButton.vue";
 import StationBoard from "@/components/ui/StationBoard.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
+import type { SizeEditorTexts } from "@/types/admin";
 import type { AdminSettings } from "@/types/api/admin";
 import AdminSizeEditor from "./AdminSizeEditor.vue";
 import MailBudgetMeter from "./MailBudgetMeter.vue";
@@ -50,35 +51,27 @@ const totals = computed(() => {
 });
 
 /**
- * The API doesn't say whether a setting is the superuser's or its own default, so the reset key
- * always works (a reset on the default changes nothing) and its line names the size it lands on.
- */
-const backOnDefault = (size: string) => `Back on the API's own default, ${size}.`;
-
-/**
- * Each upload setting: its label, the smallest size the API takes for it, and its editor's noun
- * and reset key, named apart from the other editor's.
+ * Each upload setting: its label, the smallest size the API takes for it and its editor's copy.
+ * The API doesn't say whether a setting is the superuser's or its own default, so the editor's
+ * reset key always works: a reset on the default changes nothing.
  */
 const SETTINGS: {
   key: keyof AdminSettings;
   label: string;
   /** The smallest size the API takes, when it isn't the editor's 0. */
   minimum?: number;
-  noun: string;
-  reset: string;
+  texts: SizeEditorTexts;
 }[] = [
   {
     key: "defaultUploadQuotaBytes",
     label: "Default quota",
-    noun: "default quota",
-    reset: "Reset default quota"
+    texts: Messages.Admin.defaultQuotaEditor
   },
   {
     key: "maxFileSizeBytes",
     label: "Default per-file limit",
     minimum: Limits.Upload.minMaxFileSizeBytes,
-    noun: "default per-file limit",
-    reset: "Reset default per-file limit"
+    texts: Messages.Admin.defaultMaxFileSizeEditor
   }
 ];
 </script>
@@ -119,11 +112,7 @@ const SETTINGS: {
           <section v-if="stats && !statsError" class="part" aria-labelledby="site-settings">
             <h3 id="site-settings" class="part__title">Upload settings</h3>
             <!-- Each setting's figure, exact, on its own ledger row, with its editor under it. -->
-            <div
-              v-for="{ key, label, minimum, noun, reset } in SETTINGS"
-              :key="key"
-              class="setting"
-            >
+            <div v-for="{ key, label, minimum, texts } in SETTINGS" :key="key" class="setting">
               <dl class="ledger">
                 <div class="ledger__row">
                   <dt>
@@ -140,11 +129,9 @@ const SETTINGS: {
                 :bytes="stats.settings[key]"
                 :is-custom="true"
                 :saving="savingSetting[key]"
-                :noun="noun"
+                :texts="texts"
                 :minimum="minimum"
                 :save="(bytes) => saveSetting(key, bytes)"
-                :reset-label="reset"
-                :reset-done="backOnDefault"
               />
             </div>
           </section>

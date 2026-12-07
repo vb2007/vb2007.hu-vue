@@ -170,7 +170,7 @@ test("the superuser sets the site's upload defaults, which accounts without thei
   await limit.blur();
   await expect(perFile.getByText("Enter a size of 1 byte or more.")).toBeVisible();
   await limit.fill("1500000");
-  await perFile.getByLabel("Unit").selectOption("B");
+  await perFile.getByLabel("Default per-file limit unit").selectOption("B");
   await perFile.getByRole("button", { name: "Save default per-file limit" }).click();
   await expect(settings.getByText("Default per-file limit set to 1,500,000 bytes.")).toBeVisible();
   await expect(figure("Default per-file limit")).toHaveText("1,500,000 bytes");
@@ -184,10 +184,12 @@ test("the superuser sets the site's upload defaults, which accounts without thei
   // Each goes back to the API's own default.
   await page.goto("/admin");
   await perFile.getByRole("button", { name: "Reset default per-file limit" }).click();
-  await expect(settings.getByText("Back on the API's own default, 100 MB.")).toBeVisible();
+  await expect(
+    settings.getByText("Back on the API's own default per-file limit, 100 MB.")
+  ).toBeVisible();
   await expect(figure("Default per-file limit")).toHaveText("100 MB");
   await quota.getByRole("button", { name: "Reset default quota" }).click();
-  await expect(settings.getByText("Back on the API's own default, 10 GB.")).toBeVisible();
+  await expect(settings.getByText("Back on the API's own default quota, 10 GB.")).toBeVisible();
   await expect(figure("Default quota")).toHaveText("10 GB");
   expect(api.settings).toEqual({ defaultUploadQuotaBytes: null, maxFileSizeBytes: null });
 
@@ -314,7 +316,7 @@ test("the superuser finds a user and changes their quota", async ({ page, api, i
   await expect(page.getByText("Custom quota")).toBeVisible();
   expect(api.users[1].uploads.customQuotaBytes).toBe(25 * GB);
 
-  await page.getByRole("button", { name: "Use default" }).click();
+  await page.getByRole("button", { name: "Use default quota" }).click();
   await expect(page.getByText("Back on the default quota, 10 GB.")).toBeVisible();
   await expect(page.getByText("Custom quota")).toHaveCount(0);
   expect(api.users[1].uploads.customQuotaBytes).toBeNull();
@@ -607,7 +609,7 @@ test("the superuser sets a user's file size limit exactly and puts it back on th
   const anna = api.hasUser("anna", { maxFileSizeBytes: 1500000 });
 
   await page.goto(`/admin/users/${anna.id}`);
-  const limit = page.getByRole("form", { name: "Set the file size limit" });
+  const limit = page.getByRole("form", { name: "Set anna's file size limit" });
   const field = limit.getByLabel("New file size limit");
   const save = limit.getByRole("button", { name: "Save file size limit" });
   // A limit set through the API that isn't a round size opens as it is, with nothing to save.
@@ -616,7 +618,7 @@ test("the superuser sets a user's file size limit exactly and puts it back on th
     page.getByText("The largest file anna can upload, on a custom limit.")
   ).toBeVisible();
   await expect(field).toHaveValue("1500000");
-  await expect(limit.getByLabel("Unit")).toHaveValue("B");
+  await expect(limit.getByLabel("File size limit unit")).toHaveValue("B");
   await expect(save).toBeDisabled();
 
   // Saving the quota leaves it alone.
@@ -630,18 +632,18 @@ test("the superuser sets a user's file size limit exactly and puts it back on th
   await expect(limit.getByText("Enter a size of 1 byte or more.")).toBeVisible();
 
   await field.fill("250");
-  await limit.getByLabel("Unit").selectOption("MB");
+  await limit.getByLabel("File size limit unit").selectOption("MB");
   await save.click();
   await expect(page.getByText("File size limit set to 250 MB.")).toBeVisible();
   await expect(page.getByText("250 MB per file")).toBeVisible();
   expect(anna.uploads.customMaxFileSizeBytes).toBe(250 * MB);
 
-  await limit.getByRole("button", { name: "Use default" }).click();
+  await limit.getByRole("button", { name: "Use default limit" }).click();
   await expect(page.getByText("Back on the default file size limit, 100 MB.")).toBeVisible();
   await expect(
     page.getByText("The largest file anna can upload, on the default limit.")
   ).toBeVisible();
-  await expect(limit.getByRole("button", { name: "Use default" })).toBeDisabled();
+  await expect(limit.getByRole("button", { name: "Use default limit" })).toBeDisabled();
   expect(anna.uploads.customMaxFileSizeBytes).toBeNull();
 
   // The route's refusals, in the API's order: the ID, the account, then the value.

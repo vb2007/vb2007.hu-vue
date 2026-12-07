@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { computed, onBeforeUnmount, ref, type Ref } from "vue";
 import { useLatestRequest } from "@/composables/useLatestRequest";
 import {
   SIGNED_LINK_REFRESH_LEAD_MS,
@@ -8,14 +8,17 @@ import { Endpoints } from "@/constants/endpoints";
 import { HttpStatus } from "@/constants/http";
 import { Messages } from "@/constants/messages";
 import { apiRequest } from "@/scripts/api/client";
+import { isLoggedIn } from "@/scripts/authentication/authState";
 import { linkExpiresAt, sendUpload, UploadError, validateFile } from "@/scripts/uploads/upload";
+import { formatExactBytes } from "@/scripts/utility/sizeUtil";
 import type { Upload, UploadUsage, UploadVisibility } from "@/types/api/uploads";
 
 export const PARALLEL_UPLOADS = 2;
 
 /**
- * `rejected` is the pre-check saying no (wrong type, too big, over the quota): retrying can't help,
- * unlike `failed`. The pre-check's upload cap refusal is `failed`, since deleting uploads lifts it.
+ * `rejected` is the pre-check saying no (wrong type, over the quota): retrying can't help, unlike
+ * `failed`. The pre-check's upload cap refusal is `failed`, since deleting uploads lifts it, and so
+ * is its file size refusal, since the admin may have raised the limit since usage loaded.
  */
 export type QueueStatus = "queued" | "uploading" | "done" | "failed" | "rejected" | "cancelled";
 
@@ -35,8 +38,9 @@ export interface QueueItem {
 /**
  * Files waiting for, going through or done with an upload. Runs `PARALLEL_UPLOADS` at a time and
  * calls `onUploaded` after each one lands, so the list and the storage meter can refresh, and
- * `onRefused` when the API turns one away with a 409 or 413, so the meter catches up, and when the
- * pre-check turns one away as too large, as the admin may have raised the limit since it loaded.
+ * `onRefused` when the API turns one away with a 409 or 413, or with no answer (its early 413 can
+ * read as a dropped connection), so the meter and the limits catch up; and when the pre-check
+ * turns one away as too large, so a retry goes by a limit the admin may have raised.
  */
 export const useUploadQueue = (
   usage: Ref<UploadUsage | null>,
@@ -66,8 +70,11 @@ export const useUploadQueue = (
   /** What a pre-check's answer makes of a file. */
   const statusFor = (error: string): QueueStatus => {
     if (!error) return "queued";
-    const atCap = usage.value && error === Messages.Uploads.tooManyUploads(usage.value.maxCount);
-    return atCap ? "failed" : "rejected";
+    const retryable =
+      usage.value &&
+      (error === Messages.Uploads.tooManyUploads(usage.value.maxCount) ||
+        error === Messages.Uploads.tooLarge(formatExactBytes(usage.value.maxFileSizeBytes)));
+    return retryable ? "failed" : "rejected";
   };
 
   const run = async (id: number) => {
@@ -91,7 +98,10 @@ export const useUploadQueue = (
       item.status = cancelled ? "cancelled" : "failed";
       item.error = cancelled ? "" : (error as Error).message;
       const { status } = error as UploadError;
-      if (status === HttpStatus.Conflict || status === HttpStatus.ContentTooLarge) onRefused();
+      const noAnswer = !cancelled && !status && isLoggedIn.value;
+      if (noAnswer || status === HttpStatus.Conflict || status === HttpStatus.ContentTooLarge) {
+        onRefused();
+      }
     } finally {
       controllers.delete(id);
       pump();
@@ -144,14 +154,6 @@ export const useUploadQueue = (
     item.status = statusFor(error);
     pump();
   };
-
-  // A raised limit re-checks the files the old one turned away; a lowered one is the API's 413.
-  watch(usage, (now, before) => {
-    if (!now || !before || now.maxFileSizeBytes <= before.maxFileSizeBytes) return;
-    items.value
-      .filter((item) => item.status === "rejected" && item.file.size > before.maxFileSizeBytes)
-      .forEach((item) => retry(item.id));
-  });
 
   /** Takes one finished, failed or rejected file off the list. */
   const dismiss = (id: number) => {
