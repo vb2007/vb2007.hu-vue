@@ -30,7 +30,7 @@ export const aMailBudget = (overrides: Partial<MailBudgetResponse> = {}): MailBu
   ...overrides
 });
 
-/** A user as the admin list returns them, on the default 10 GB quota; override what a test cares about. */
+/** A user as the admin list returns them, on the default 10 GB quota and 100 MB file size limit; override what a test cares about. */
 export const anAdminUser = (
   id: string,
   {
@@ -46,7 +46,15 @@ export const anAdminUser = (
   createdAt: "2026-01-10T12:00:00.000Z",
   isSuperuser: false,
   suspendedAt: null,
-  uploads: { usedBytes: 2 * GB, count: 12, quotaBytes: 10 * GB, hasCustomQuota: false, ...uploads },
+  uploads: {
+    usedBytes: 2 * GB,
+    count: 12,
+    quotaBytes: 10 * GB,
+    hasCustomQuota: false,
+    maxFileSizeBytes: 100 * MB,
+    hasCustomMaxFileSize: false,
+    ...uploads
+  },
   ...overrides
 });
 

@@ -108,6 +108,43 @@ describe("useUploadQueue", () => {
     expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" });
   });
 
+  it("asks for usage again for a file over the limit, and sends it once a raised limit fits it", async () => {
+    // Its own usage, which the other tests' queues don't watch.
+    const usage = ref<UploadUsage | null>(someUsage({ maxFileSizeBytes: 10 * MB }));
+    const { api } = mountComposable(() => useUploadQueue(usage, onUploaded, onRefused));
+    api.add([aFile("big.png", 20 * MB), aFile("huge.png", 40 * MB), aFile("a.png")], "private");
+
+    expect(api.items.value.map((item) => item.status)).toEqual([
+      "rejected",
+      "rejected",
+      "uploading"
+    ]);
+    expect(api.items.value[0].error).toBe("The file is larger than the 10 MB limit.");
+    expect(onRefused).toHaveBeenCalledOnce();
+
+    // The same limit again, or a lower one, changes nothing.
+    usage.value = someUsage({ maxFileSizeBytes: 10 * MB });
+    usage.value = someUsage({ maxFileSizeBytes: 5 * MB });
+    await flushPromises();
+    expect(api.items.value[0].status).toBe("rejected");
+
+    usage.value = someUsage({ maxFileSizeBytes: 30 * MB });
+    await flushPromises();
+    expect(api.items.value.map((item) => item.status)).toEqual([
+      "uploading",
+      "rejected",
+      "uploading"
+    ]);
+    expect(api.items.value[1].error).toBe("The file is larger than the 30 MB limit.");
+    expect(requests).toHaveLength(2);
+  });
+
+  it("doesn't ask for usage again when every file fits", () => {
+    const { api } = mountQueue();
+    api.add([aFile("a.png")], "private");
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
   it("rejects an empty file even before usage is known", () => {
     usage.value = null;
     const { api } = mountQueue();

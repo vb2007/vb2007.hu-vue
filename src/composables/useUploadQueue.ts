@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, type Ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 import { useLatestRequest } from "@/composables/useLatestRequest";
 import {
   SIGNED_LINK_REFRESH_LEAD_MS,
@@ -35,7 +35,8 @@ export interface QueueItem {
 /**
  * Files waiting for, going through or done with an upload. Runs `PARALLEL_UPLOADS` at a time and
  * calls `onUploaded` after each one lands, so the list and the storage meter can refresh, and
- * `onRefused` when the API turns one away with a 409 or 413, so the meter catches up.
+ * `onRefused` when the API turns one away with a 409 or 413, so the meter catches up, and when the
+ * pre-check turns one away as too large, as the admin may have raised the limit since it loaded.
  */
 export const useUploadQueue = (
   usage: Ref<UploadUsage | null>,
@@ -107,7 +108,9 @@ export const useUploadQueue = (
   };
 
   const add = (files: Iterable<File>, visibility: UploadVisibility) => {
+    let overLimit = false;
     for (const file of files) {
+      overLimit ||= !!usage.value && file.size > usage.value.maxFileSizeBytes;
       const error = check(file);
       items.value.push({
         id: nextId++,
@@ -121,6 +124,7 @@ export const useUploadQueue = (
       });
     }
     pump();
+    if (overLimit) onRefused();
   };
 
   const cancel = (id: number) => {
@@ -140,6 +144,14 @@ export const useUploadQueue = (
     item.status = statusFor(error);
     pump();
   };
+
+  // A raised limit re-checks the files the old one turned away; a lowered one is the API's 413.
+  watch(usage, (now, before) => {
+    if (!now || !before || now.maxFileSizeBytes <= before.maxFileSizeBytes) return;
+    items.value
+      .filter((item) => item.status === "rejected" && item.file.size > before.maxFileSizeBytes)
+      .forEach((item) => retry(item.id));
+  });
 
   /** Takes one finished, failed or rejected file off the list. */
   const dismiss = (id: number) => {

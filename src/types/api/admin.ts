@@ -28,6 +28,10 @@ export interface AdminUser {
     quotaBytes: number;
     /** False while the user is on the default quota. */
     hasCustomQuota: boolean;
+    /** The largest file the user can upload: their own limit, else the default (vb2007/vb2007.hu-api#623). */
+    maxFileSizeBytes: number;
+    /** False while the user is on the default file size limit. */
+    hasCustomMaxFileSize: boolean;
   };
 }
 
@@ -71,9 +75,15 @@ export interface SetUploadQuotaBody {
   quotaBytes: number | null;
 }
 
-/** `PATCH /admin/users/:id/upload-quota` */
+/** `PATCH /admin/users/:id/upload-quota` and `PATCH /admin/users/:id/upload-max-file-size` */
 export interface UploadQuotaResponse extends MessageResponse {
   user: AdminUser;
+}
+
+/** `PATCH /admin/users/:id/upload-max-file-size` (vb2007/vb2007.hu-api#623) */
+export interface SetUploadMaxFileSizeBody {
+  /** Whole bytes from 1, or `null` for the default limit. */
+  maxFileSizeBytes: number | null;
 }
 
 /** `PATCH /admin/users/:id` (vb2007/vb2007.hu-api#274): 2 to 16 characters once trimmed. */

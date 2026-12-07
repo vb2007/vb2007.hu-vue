@@ -4,7 +4,7 @@ import { isLoggedIn, isSessionChecked } from "@/scripts/authentication/authState
 import { useUploadQueue } from "@/composables/useUploadQueue";
 import { acceptFor } from "@/scripts/uploads/upload";
 import type { Upload, UploadUsage } from "@/types/api/uploads";
-import { formatBytes } from "@/scripts/utility/sizeUtil";
+import { formatExactBytes } from "@/scripts/utility/sizeUtil";
 import BaseButton from "@/components/ui/BaseButton.vue";
 import StationBoard from "@/components/ui/StationBoard.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
@@ -25,7 +25,7 @@ const { items, hasFinished, add, cancel, retry, dismiss, clearFinished } = useUp
 const accept = computed(() => (props.usage ? acceptFor(props.usage.allowedTypes) : undefined));
 const hint = computed(() =>
   props.usage
-    ? `Up to ${formatBytes(props.usage.maxFileSizeBytes)} each. Images, video, audio, PDFs, text and archives.`
+    ? `Up to ${formatExactBytes(props.usage.maxFileSizeBytes)} each. Images, video, audio, PDFs, text and archives.`
     : "Images, video, audio, PDFs, text and archives."
 );
 </script>

@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { RouterLink } from "vue-router";
 import AdminUserRow from "@/components/features/admin/AdminUserRow.vue";
-import { QUOTA_UNITS } from "@/scripts/admin/adminUser";
+import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
 import type { AdminUser } from "@/types/api/admin";
 import { anAdminUser } from "@/__tests__/helpers/admin";
 import { createTestRouter } from "@/__tests__/helpers/mount";
 
-const { GB } = QUOTA_UNITS;
+const { GB } = SIZE_UNITS;
 
 const mountRow = (user: AdminUser, props: { saving?: boolean; error?: string } = {}) => {
   const setQuota = vi.fn<(id: string, quotaBytes: number | null) => Promise<boolean>>();
@@ -144,7 +144,7 @@ describe("AdminUserRow", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(setQuota).toHaveBeenCalledWith("a", 2.5 * QUOTA_UNITS.TB);
+    expect(setQuota).toHaveBeenCalledWith("a", 2.5 * SIZE_UNITS.TB);
     expect(wrapper.find(".status").text()).toBe("Quota set to 2.5 TB.");
     // The editor follows the saved quota.
     expect((wrapper.find("input").element as HTMLInputElement).value).toBe("2.5");

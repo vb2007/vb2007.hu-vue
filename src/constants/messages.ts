@@ -703,8 +703,12 @@ export class Messages {
     static readonly userNotFound: string =
       "There's no account with this ID. It may have been deleted.";
     static readonly quotaFailed: string = "Failed to change the quota";
-    static readonly invalidQuota: string = "Enter a size of 0 or more.";
-    static readonly quotaTooLarge: string = "That's more than the API can store.";
+    static readonly maxFileSizeFailed: string = "Failed to change the file size limit";
+    /** `min` is already formatted, e.g. "1 byte"; "0" for a quota. */
+    static invalidSize(min: string): string {
+      return `Enter a size of ${min} or more.`;
+    }
+    static readonly sizeTooLarge: string = "That's more than the API can store.";
     static readonly renameFailed: string = "Failed to rename the account";
     static renamed(name: string): string {
       return `Renamed to ${name}.`;

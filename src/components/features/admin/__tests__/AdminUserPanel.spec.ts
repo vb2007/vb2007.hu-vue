@@ -5,16 +5,20 @@ import AdminUserPanel from "@/components/features/admin/AdminUserPanel.vue";
 import AdminUserAction from "@/components/features/admin/AdminUserAction.vue";
 import AdminQuotaEditor from "@/components/features/admin/AdminQuotaEditor.vue";
 import AdminResetMfa from "@/components/features/admin/AdminResetMfa.vue";
+import AdminSizeEditor from "@/components/features/admin/AdminSizeEditor.vue";
 import AdminRevokeApiKeys from "@/components/features/admin/AdminRevokeApiKeys.vue";
 import AdminUserSuspension from "@/components/features/admin/AdminUserSuspension.vue";
 import { Messages } from "@/constants/messages";
-import { QUOTA_UNITS } from "@/scripts/admin/adminUser";
+import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
 import type { AdminUserDetails } from "@/types/api/admin";
 import { anAdminUser, anAdminUserDetails, anApiKey } from "@/__tests__/helpers/admin";
 import { jsonResponse, mockFetch } from "@/__tests__/helpers/fetch";
 import { createTestRouter } from "@/__tests__/helpers/mount";
 
-const { GB } = QUOTA_UNITS;
+const { MB, GB } = SIZE_UNITS;
+
+const buttonNamed = (wrapper: Pick<VueWrapper, "findAll">, name: string) =>
+  wrapper.findAll("button").find((button) => button.text().includes(name))!;
 
 enableAutoUnmount(afterEach);
 
@@ -224,6 +228,69 @@ describe("AdminUserPanel", () => {
 
     expect(wrapper.find(".storage__editor .status").text()).toBe("Database down.");
     expect(wrapper.findComponent(AdminQuotaEditor).props("saving")).toBe(false);
+  });
+
+  it("states the file size limit exactly and sets it, resets it or shows why it failed", async () => {
+    const wrapper = await mountPanel(
+      anAdminUserDetails("a", {
+        uploads: { maxFileSizeBytes: 1500000, hasCustomMaxFileSize: true }
+      })
+    );
+    await flushPromises();
+    const [, limit] = wrapper.findAll(".storage");
+    const editor = limit.findComponent(AdminSizeEditor);
+
+    expect(limit.find(".limit").text()).toBe("1,500,000 bytes per file");
+    expect(limit.find(".note").text()).toBe(
+      "The largest file user-a can upload, on a custom limit."
+    );
+    // It opens on the exact size, so there's nothing to save until it changes.
+    expect(limit.find("input").element.value).toBe("1500000");
+    expect(limit.find("select").element.value).toBe("B");
+    expect(buttonNamed(limit, "Save file size limit").attributes("disabled")).toBeDefined();
+
+    const set = anAdminUser("a", {
+      uploads: { maxFileSizeBytes: 2 * MB, hasCustomMaxFileSize: true }
+    });
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { user: set }));
+    await limit.find("input").setValue("2");
+    await limit.find("select").setValue("MB");
+    await limit.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(JSON.parse(fetchMock.mock.lastCall![1]!.body as string)).toEqual({
+      maxFileSizeBytes: 2 * MB
+    });
+    expect(limit.find(".limit").text()).toBe("2 MB per file");
+    expect(limit.find(".status").text()).toBe("File size limit set to 2 MB.");
+
+    const reset = anAdminUser("a", { uploads: { maxFileSizeBytes: 100 * MB } });
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { user: reset }));
+    await buttonNamed(limit, "Use default").trigger("click");
+    await flushPromises();
+
+    expect(JSON.parse(fetchMock.mock.lastCall![1]!.body as string)).toEqual({
+      maxFileSizeBytes: null
+    });
+    expect(limit.find(".note").text()).toBe(
+      "The largest file user-a can upload, on the default limit."
+    );
+    expect(limit.find(".status").text()).toBe("Back on the default file size limit, 100 MB.");
+    expect(buttonNamed(limit, "Use default").attributes("disabled")).toBeDefined();
+
+    // Below 1 byte isn't a limit.
+    await limit.find("input").setValue("0");
+    await limit.find("form").trigger("submit");
+    await flushPromises();
+    expect(limit.text()).toContain("Enter a size of 1 byte or more.");
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(500, { error: "Database down." }));
+    await limit.find("input").setValue("50");
+    await limit.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(limit.find(".storage__editor .status").text()).toBe("Database down.");
+    expect(editor.props("saving")).toBe(false);
   });
 
   it("leads to the account's uploads from its Actions", async () => {

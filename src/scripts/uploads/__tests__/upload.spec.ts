@@ -137,6 +137,14 @@ describe("validateFile", () => {
     );
   });
 
+  it("states a limit that isn't a round size exactly", () => {
+    const usage = someUsage({ maxFileSizeBytes: 1500000 });
+    expect(validateFile(aFile("a.png", 1500000), usage)).toBe("");
+    expect(validateFile(aFile("big.png", 1500001), usage)).toBe(
+      "The file is larger than the 1,500,000 bytes limit."
+    );
+  });
+
   it("counts what's already queued against the quota", () => {
     const usage = someUsage({ usedBytes: 90 * MB });
     expect(validateFile(aFile("a.png", 5 * MB), usage)).toBe("");
