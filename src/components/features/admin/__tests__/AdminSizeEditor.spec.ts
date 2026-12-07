@@ -2,40 +2,46 @@ import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import AdminSizeEditor from "@/components/features/admin/AdminSizeEditor.vue";
 import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
+import type { SizeEditorTexts } from "@/types/admin";
 
 const { GB } = SIZE_UNITS;
 
+const texts: SizeEditorTexts = {
+  form: "Set the default quota",
+  field: "New default quota",
+  unit: "Default quota unit",
+  save: "Save default quota",
+  reset: "Use the API's setting",
+  saved: (size) => `Default quota set to ${size}.`,
+  resetDone: (size) => `Back on the API's setting, ${size}.`
+};
+
 describe("AdminSizeEditor", () => {
-  it("isn't tied to an account: it names what it sets, and its reset can be worded", async () => {
+  it("isn't tied to an account: its copy comes whole from `texts`", async () => {
     const save = vi.fn<(bytes: number | null) => Promise<boolean>>();
     const wrapper = mount(AdminSizeEditor, {
-      props: {
-        bytes: 10 * GB,
-        isCustom: true,
-        saving: false,
-        noun: "default quota",
-        save,
-        resetLabel: "Use the API's setting",
-        resetDone: (size: string) => `Back on the API's setting, ${size}.`
-      }
+      props: { bytes: 10 * GB, isCustom: true, saving: false, texts, save }
     });
     save.mockImplementation(async (bytes) => {
       await wrapper.setProps({ bytes: bytes ?? 5 * GB });
       return true;
     });
+    const button = (name: string) =>
+      wrapper.findAll("button").find((button) => button.text() === name)!;
 
     expect(wrapper.find("form").attributes("aria-label")).toBe("Set the default quota");
     expect(wrapper.find("label").text()).toBe("New default quota");
+    // It shows "Unit", and names itself apart from another editor's on the page.
+    expect(wrapper.find("select").attributes("aria-label")).toBe("Default quota unit");
+    expect(button("Save default quota").exists()).toBe(true);
+
     await wrapper.find("input").setValue("20");
     await wrapper.find("form").trigger("submit");
     await flushPromises();
     expect(save).toHaveBeenCalledWith(20 * GB);
     expect(wrapper.find(".status").text()).toBe("Default quota set to 20 GB.");
 
-    const reset = wrapper
-      .findAll("button")
-      .find((button) => button.text() === "Use the API's setting")!;
-    await reset.trigger("click");
+    await button("Use the API's setting").trigger("click");
     await flushPromises();
     expect(save).toHaveBeenLastCalledWith(null);
     expect(wrapper.find(".status").text()).toBe("Back on the API's setting, 5 GB.");

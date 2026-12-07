@@ -3498,8 +3498,8 @@ export class MockApi {
   /**
    * `POST /upload`: `isAuthenticated` first, then `handleUpload`'s 413 to a Content-Length over the account's file size
    * limit (vb2007/vb2007.hu-api#623), multer's 400s to a body it can't read and its 413 to a file over the limit (a
-   * part without a file name it skips), then the 400 to no file, `checkUploadQuota`'s 409 at the upload cap and 413 over the quota, `verifyUploadType`'s 415,
-   * and only then, as in the API's `uploadFile`, the 400 to a bad name.
+   * part without a file name it skips), then the 400 to no file, `checkUploadQuota`'s 409 at the upload cap and 413
+   * over the quota, `verifyUploadType`'s 415, and only then, as in the API's `uploadFile`, the 400 to a bad name.
    */
   private receiveUpload(body: Buffer | null, contentType: string): MockResponse {
     if (!this.user) return NOT_LOGGED_IN;

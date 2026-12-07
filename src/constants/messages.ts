@@ -1,6 +1,7 @@
 import { Limits } from "@/constants/limits";
 import { SITE_LOCALE } from "@/constants/locale";
 import { formatWait, type WaitUnits } from "@/scripts/utility/durationUtil";
+import type { SizeEditorTexts } from "@/types/admin";
 import type { RateLimitName } from "@/types/api/admin";
 
 /**
@@ -684,9 +685,9 @@ export class Messages {
     static jsonTooLarge(limit: string): string {
       return `JSON files can be at most ${limit}. Zip this one to upload it.`;
     }
-    /** `limit` is already formatted, e.g. "10 MB". */
+    /** `limit` is already formatted exactly, e.g. "10 MB" or "1,500,000 bytes". */
     static tooLarge(limit: string): string {
-      return `The file is larger than the ${limit} limit.`;
+      return `The file is over the limit of ${limit}.`;
     }
     static invalidFileName(min: number, max: number): string {
       return `File names must be ${min}–${max} characters, without slashes or control characters.`;
@@ -704,11 +705,38 @@ export class Messages {
       "There's no account with this ID. It may have been deleted.";
     static readonly quotaFailed: string = "Failed to change the quota";
     static readonly maxFileSizeFailed: string = "Failed to change the file size limit";
-    /** `min` is already formatted, e.g. "1 byte"; "0" for a quota. */
-    static invalidSize(min: string): string {
+    static readonly sizeNotANumber: string =
+      "Enter the size in digits, with a decimal point if needed, e.g. 2.5.";
+    static readonly sizeNotWholeBytes: string = "Enter a whole number of bytes.";
+    /** `min` is already formatted, e.g. "1 byte". */
+    static sizeBelow(min: string): string {
       return `Enter a size of ${min} or more.`;
     }
     static readonly sizeTooLarge: string = "That's more than the API can store.";
+    /** `AdminSizeEditor`'s copy for an account's upload quota. */
+    static quotaEditor(username: string): SizeEditorTexts {
+      return {
+        form: `Set ${username}'s quota`,
+        field: "New quota",
+        unit: "Quota unit",
+        save: "Save quota",
+        reset: "Use default quota",
+        saved: (size) => `Quota set to ${size}.`,
+        resetDone: (size) => `Back on the default quota, ${size}.`
+      };
+    }
+    /** `AdminSizeEditor`'s copy for an account's file size limit (vb2007/vb2007.hu-api#623). */
+    static maxFileSizeEditor(username: string): SizeEditorTexts {
+      return {
+        form: `Set ${username}'s file size limit`,
+        field: "New file size limit",
+        unit: "File size limit unit",
+        save: "Save file size limit",
+        reset: "Use default limit",
+        saved: (size) => `File size limit set to ${size}.`,
+        resetDone: (size) => `Back on the default file size limit, ${size}.`
+      };
+    }
     static readonly renameFailed: string = "Failed to rename the account";
     static renamed(name: string): string {
       return `Renamed to ${name}.`;

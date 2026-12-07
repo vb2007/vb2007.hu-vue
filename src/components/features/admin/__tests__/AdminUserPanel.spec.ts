@@ -248,6 +248,12 @@ describe("AdminUserPanel", () => {
     expect(limit.find("input").element.value).toBe("1500000");
     expect(limit.find("select").element.value).toBe("B");
     expect(buttonNamed(limit, "Save file size limit").attributes("disabled")).toBeDefined();
+    // Named apart from the quota's editor above it.
+    expect(wrapper.findAll("form").map((form) => form.attributes("aria-label"))).toEqual([
+      "Set user-a's quota",
+      "Set user-a's file size limit"
+    ]);
+    expect(limit.find("select").attributes("aria-label")).toBe("File size limit unit");
 
     const set = anAdminUser("a", {
       uploads: { maxFileSizeBytes: 2 * MB, hasCustomMaxFileSize: true }

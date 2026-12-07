@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { RouterLink } from "vue-router";
 import AdminUserRow from "@/components/features/admin/AdminUserRow.vue";
+import { Messages } from "@/constants/messages";
 import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
 import type { AdminUser } from "@/types/api/admin";
 import { anAdminUser } from "@/__tests__/helpers/admin";
@@ -169,7 +170,7 @@ describe("AdminUserRow", () => {
     await wrapper.find("form").trigger("submit");
 
     expect(setQuota).not.toHaveBeenCalled();
-    expect(wrapper.find(".field__error").text()).toBe("Enter a size of 0 or more.");
+    expect(wrapper.find(".field__error").text()).toBe(Messages.Admin.sizeNotANumber);
   });
 
   it("doesn't warn an account already over its quota about the quota it has", async () => {
@@ -192,7 +193,7 @@ describe("AdminUserRow", () => {
     expect(wrapper.find(".field__error").exists()).toBe(false);
     expect(wrapper.find('button[type="submit"]').attributes("aria-disabled")).toBe("true");
     await input.trigger("blur");
-    expect(wrapper.find(".field__error").text()).toBe("Enter a size of 0 or more.");
+    expect(wrapper.find(".field__error").text()).toBe(Messages.Admin.sizeNotANumber);
 
     await input.setValue("3");
     expect(wrapper.find(".field__error").exists()).toBe(false);

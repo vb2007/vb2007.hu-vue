@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Sets an account's upload quota, or puts it back on the default (`AdminSizeEditor`). */
+import { Messages } from "@/constants/messages";
 import type { AdminUser } from "@/types/api/admin";
 import AdminSizeEditor from "./AdminSizeEditor.vue";
 
@@ -23,7 +24,7 @@ const belowUsage = (bytes: number) =>
     :bytes="user.uploads.quotaBytes"
     :is-custom="user.uploads.hasCustomQuota"
     :saving="saving"
-    noun="quota"
+    :texts="Messages.Admin.quotaEditor(user.username)"
     :save="(bytes) => setQuota(user.id, bytes)"
     :hint="belowUsage"
   />

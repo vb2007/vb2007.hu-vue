@@ -23,7 +23,7 @@ import type {
   SetUploadMaxFileSizeBody,
   SetUploadQuotaBody,
   SuspensionResponse,
-  UploadQuotaResponse
+  AdminUserUpdateResponse
 } from "@/types/api/admin";
 import type {
   ApiKeysResponse,
@@ -585,14 +585,14 @@ export class Endpoints {
       path: "/admin/users/:id/mfa",
       credentials: true
     });
-    static readonly setUploadQuota = defineEndpoint<SetUploadQuotaBody, UploadQuotaResponse>()({
+    static readonly setUploadQuota = defineEndpoint<SetUploadQuotaBody, AdminUserUpdateResponse>()({
       method: HttpMethod.Patch,
       path: "/admin/users/:id/upload-quota",
       credentials: true
     });
     static readonly setUploadMaxFileSize = defineEndpoint<
       SetUploadMaxFileSizeBody,
-      UploadQuotaResponse
+      AdminUserUpdateResponse
     >()({
       method: HttpMethod.Patch,
       path: "/admin/users/:id/upload-max-file-size",
