@@ -165,6 +165,25 @@ describe("useAdminOverview", () => {
     expect(stats.value).toEqual(someStats());
   });
 
+  it("counts a saved setting as saved even when the reload after it fails", async () => {
+    const settings = { ...someStats().settings, maxFileSizeBytes: 1500000 };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, someStats()))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    const { stats, statsError, saveSetting, load } = useAdminOverview();
+    await load();
+
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(200, { message: "Settings updated successfully.", settings })
+      )
+      .mockResolvedValueOnce(jsonResponse(502))
+      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+    expect(await saveSetting("maxFileSizeBytes", 1500000)).toBe(true);
+    expect(stats.value?.settings).toEqual(settings);
+    expect(statsError.value).toMatch(/^Failed to load the site's totals/);
+  });
+
   it("shows a refused setting beside it alone, and loads nothing again", async () => {
     const refusal = {
       error:

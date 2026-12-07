@@ -62,14 +62,14 @@ const backOnDefault = (size: string) => `Back on the API's own default, ${size}.
 const SETTINGS: {
   key: keyof AdminSettings;
   label: string;
-  minimum: number;
+  /** The smallest size the API takes, when it isn't the editor's 0. */
+  minimum?: number;
   noun: string;
   reset: string;
 }[] = [
   {
     key: "defaultUploadQuotaBytes",
     label: "Default quota",
-    minimum: 0,
     noun: "default quota",
     reset: "Reset default quota"
   },
