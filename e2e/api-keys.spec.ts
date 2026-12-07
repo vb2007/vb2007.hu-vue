@@ -323,6 +323,11 @@ test("a deep link's app scope is offered ticked, kept through GitHub, and listed
   await expect(page.getByRole("status")).toHaveText(
     "The link asked for a scope it can't set, so it's left out: spotdl:admin."
   );
+  // The scopes table still closes above the Apps box (#420).
+  await expect(page.getByRole("group", { name: "Uploads" })).not.toHaveCSS(
+    "border-bottom-width",
+    "0px"
+  );
   await expect
     .poll(() => page.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth))
     .toBe(0);
