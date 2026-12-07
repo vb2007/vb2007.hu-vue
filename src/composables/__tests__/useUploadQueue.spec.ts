@@ -105,7 +105,8 @@ describe("useUploadQueue", () => {
 
     usage.value = someUsage({ count: 9, maxCount: 10 });
     api.retry(item.id);
-    expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" });
+    expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" }); // Refused here, not by the API, so nothing asks for usage again.
+    expect(onRefused).not.toHaveBeenCalled();
   });
 
   it("asks for usage again for a file over the limit, and keeps it retryable for a raised one", () => {
@@ -182,6 +183,7 @@ describe("useUploadQueue", () => {
     api.retry(api.items.value[0].id);
     expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" });
     expect(requests).toHaveLength(2);
+    expect(onRefused).toHaveBeenCalledTimes(1);
   });
 
   it("fails an upload whose connection dropped because the session ended with the login message", async () => {

@@ -664,7 +664,7 @@ export class Endpoints {
       path: "/admin/stats",
       credentials: true
     });
-    /** The default quota and per-file limit, for users without their own. */
+    /** The default quota and file size limit, for users without their own. */
     static readonly updateSettings = defineEndpoint<UpdateSettingsBody, UpdateSettingsResponse>()({
       method: HttpMethod.Patch,
       path: "/admin/settings",

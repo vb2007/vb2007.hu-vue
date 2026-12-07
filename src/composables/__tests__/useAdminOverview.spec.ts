@@ -170,33 +170,49 @@ describe("useAdminOverview", () => {
     expect(stats.value).toEqual(someStats());
   });
 
-  it("takes only the saved key from each answer, whatever order two saves' answers come in", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, someStats()))
-      .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
-    const { stats, saveSetting, load } = useAdminOverview();
-    await load();
+  it.each(["limit", "quota"] as const)(
+    "takes only the saved key from each answer, the %s's answer coming first",
+    async (first) => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(200, someStats()))
+        .mockResolvedValueOnce(jsonResponse(200, aMailBudget()));
+      const { stats, saveSetting, load } = useAdminOverview();
+      await load();
 
-    const quotaSave = deferResponse(fetchMock);
-    const limitSave = deferResponse(fetchMock);
-    // The reloads after each wait, and the second aborts the first.
-    for (let i = 0; i < 4; i++) deferResponse(fetchMock);
-    const quota = saveSetting("defaultUploadQuotaBytes", 20 * GB);
-    const limit = saveSetting("maxFileSizeBytes", 250 * MB);
+      const quotaSave = deferResponse(fetchMock);
+      const limitSave = deferResponse(fetchMock);
+      // The reloads after each wait, and the second aborts the first.
+      for (let i = 0; i < 4; i++) deferResponse(fetchMock);
+      const saves = {
+        quota: saveSetting("defaultUploadQuotaBytes", 20 * GB),
+        limit: saveSetting("maxFileSizeBytes", 250 * MB)
+      };
 
-    // The limit's answer, from before the quota was stored, comes first.
-    const answer = (settings: object) =>
-      jsonResponse(200, { message: "Settings updated successfully.", settings });
-    limitSave.respond(answer({ defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 250 * MB }));
-    await limit;
-    quotaSave.respond(answer({ defaultUploadQuotaBytes: 20 * GB, maxFileSizeBytes: 100 * MB }));
-    await quota;
+      // Each answer was made before the other save was stored, so its other key is the old one.
+      const answer = (settings: object) =>
+        jsonResponse(200, { message: "Settings updated successfully.", settings });
+      const answers = {
+        quota: () =>
+          quotaSave.respond(
+            answer({ defaultUploadQuotaBytes: 20 * GB, maxFileSizeBytes: 100 * MB })
+          ),
+        limit: () =>
+          limitSave.respond(
+            answer({ defaultUploadQuotaBytes: 10 * GB, maxFileSizeBytes: 250 * MB })
+          )
+      };
+      const second = first === "limit" ? "quota" : "limit";
+      answers[first]();
+      await saves[first];
+      answers[second]();
+      await saves[second];
 
-    expect(stats.value?.settings).toEqual({
-      defaultUploadQuotaBytes: 20 * GB,
-      maxFileSizeBytes: 250 * MB
-    });
-  });
+      expect(stats.value?.settings).toEqual({
+        defaultUploadQuotaBytes: 20 * GB,
+        maxFileSizeBytes: 250 * MB
+      });
+    }
+  );
 
   it("counts a saved setting as saved even when the reload after it fails", async () => {
     const settings = { ...someStats().settings, maxFileSizeBytes: 1500000 };

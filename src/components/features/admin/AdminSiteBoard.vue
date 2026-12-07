@@ -210,7 +210,8 @@ const SETTINGS: {
 
 .ledger__row {
   display: grid;
-  /* A long exact figure takes at most half the row and wraps, leaving the label its room. */
+  /* A long exact figure takes at most half the row and wraps (mid-number if it must, see
+     `dd`), leaving the label its room. */
   grid-template-columns: minmax(0, 1fr) fit-content(50%);
   align-items: baseline;
   gap: var(--sp-3);
@@ -231,6 +232,7 @@ const SETTINGS: {
 
 .ledger dd {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-code);
   font-size: var(--fs-base);
   font-weight: 600;
