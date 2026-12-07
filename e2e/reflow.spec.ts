@@ -399,3 +399,18 @@ for (const [name, fontSize, width] of [
     await expectReflow(page);
   });
 }
+
+for (const [name, fontSize, width] of [
+  ["a 320 px window", 0, 320],
+  ["a 32 px browser font size", 32, 640]
+] as const) {
+  test(`an admin user page's storage editors fit ${name}`, async ({ page, api }) => {
+    if (fontSize) await browserFontSize(page, fontSize);
+    await page.setViewportSize({ width, height: 900 });
+    api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+    const anna = api.hasUser("anna", { maxFileSizeBytes: 1500000 });
+    await page.goto(`/admin/users/${anna.id}`);
+    await expect(page.getByRole("button", { name: "Save file size limit" })).toBeVisible();
+    await expectReflow(page);
+  });
+}

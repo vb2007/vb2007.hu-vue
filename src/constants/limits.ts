@@ -138,6 +138,8 @@ export class Limits {
      * type's 415.
      */
     static readonly jsonMaxBytes: number = 1024 * 1024;
+    /** The smallest file size limit the API takes (`isMaxFileSize`, vb2007/vb2007.hu-api#623). */
+    static readonly minMaxFileSizeBytes: number = 1;
   };
 
   /** An upload's display name (the API's `isUploadFileName`), checked after trimming. */

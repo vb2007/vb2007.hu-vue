@@ -5,6 +5,7 @@
  */
 import { computed, useId, watch } from "vue";
 import { AdminRoutes } from "@/constants/admin";
+import { Limits } from "@/constants/limits";
 import { useAdminUser } from "@/composables/useAdminUser";
 import { formatDate, formatDateTime } from "@/scripts/utility/dateUtil";
 import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
@@ -215,7 +216,7 @@ const mfa = computed(() => {
               :is-custom="user.uploads.hasCustomMaxFileSize"
               :saving="isSavingMaxFileSize"
               noun="file size limit"
-              :minimum="1"
+              :minimum="Limits.Upload.minMaxFileSizeBytes"
               :save="(bytes) => setMaxFileSize(user!.id, bytes)"
             />
           </div>

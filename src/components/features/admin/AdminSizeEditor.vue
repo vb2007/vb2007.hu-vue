@@ -17,7 +17,7 @@ const props = withDefaults(
   defineProps<{
     /** The size in force, in bytes: the editor starts from it and follows it after each save. */
     bytes: number;
-    /** Whether `bytes` is set here rather than the default; "Use default" waits for it. */
+    /** Whether `bytes` is set here rather than the default; its reset key waits for it. */
     isCustom: boolean;
     saving: boolean;
     /**
@@ -31,8 +31,12 @@ const props = withDefaults(
     minimum?: number;
     /** A note read out with the field for a new size, e.g. a warning; `undefined` for none. */
     hint?: (bytes: number) => string | undefined;
+    /** The key that saves `null`. */
+    resetLabel?: string;
+    /** What says it's saved, given the size in force after it, already formatted. */
+    resetDone?: (size: string) => string;
   }>(),
-  { minimum: 0, hint: undefined }
+  { minimum: 0, hint: undefined, resetLabel: "Use default", resetDone: undefined }
 );
 
 const UNIT_OPTIONS = (Object.keys(SIZE_UNITS) as SizeUnit[]).map((unit) => ({
@@ -72,7 +76,8 @@ const submit = async () => {
 const useDefault = async () => {
   saved.value = "";
   if (await props.save(null)) {
-    saved.value = `Back on the default ${props.noun}, ${formatExactBytes(props.bytes)}.`;
+    const size = formatExactBytes(props.bytes);
+    saved.value = props.resetDone?.(size) ?? `Back on the default ${props.noun}, ${size}.`;
   }
 };
 </script>
@@ -114,7 +119,7 @@ const useDefault = async () => {
           :disabled="!isCustom || saving"
           @click="useDefault"
         >
-          Use default
+          {{ resetLabel }}
         </BaseButton>
       </div>
     </form>
