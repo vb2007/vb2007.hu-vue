@@ -274,13 +274,13 @@ test("an account without a password confirms with GitHub and comes back to its A
   await expect(page).toHaveURL("/account");
 });
 
-test("a deep link fills in the create form, leaving out the scopes and apps it can't give", async ({
+test("a deep link fills in the create form, offering any registered app's scopes and leaving out the rest", async ({
   page,
   api
 }) => {
   api.loggedInAs(MOCK_EMAIL, "e2e");
   await page.goto(
-    "/account?newApiKey=1&name=spotdl%20extension&scopes=uploads:write,admin:read,nobody:submit,no-redirects:read"
+    "/account?newApiKey=1&name=spotdl%20extension&scopes=uploads:write,admin:read,nobody:submit,no-such-app:read,no-redirects:read"
   );
   await expect(page).toHaveURL(/\/account\/api-keys\?newApiKey=1&/);
   const name = page.getByLabel("Name", { exact: true });
@@ -292,7 +292,10 @@ test("a deep link fills in the create form, leaving out the scopes and apps it c
   await expect(page.getByRole("status")).toHaveText(
     "The link asked for scopes it can't set, so they're left out: admin:read, nobody:submit, and 1 more."
   );
-  await expect(page.getByRole("group", { name: "Apps" })).toHaveCount(0);
+  // A server-to-server app, one users can't sign in to, is still offered (vb2007/vb2007.hu-api#619).
+  await expect(
+    page.getByRole("group", { name: "Apps" }).getByLabel("No redirects: read")
+  ).toBeChecked();
   await expect(page.getByLabel("Days from now")).toHaveValue("90");
 
   await page.getByRole("button", { name: "Continue" }).click();
@@ -301,7 +304,7 @@ test("a deep link fills in the create form, leaving out the scopes and apps it c
   await expect(page.getByRole("heading", { name: "Your new API key" })).toBeFocused();
   const [created] = api.apiKeysOf();
   expect(created.name).toBe("spotdl extension");
-  expect(created.scopes).toEqual(["uploads:write"]);
+  expect(created.scopes).toEqual(["uploads:write", "no-redirects:read"]);
   expect(Date.parse(created.expiresAt!) - Date.parse(created.createdAt)).toBe(90 * DAY_MS);
   await expect(page).toHaveURL("/account/api-keys");
 });
