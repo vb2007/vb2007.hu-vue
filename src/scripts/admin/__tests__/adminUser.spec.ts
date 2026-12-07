@@ -4,7 +4,7 @@ import { SIZE_UNITS } from "@/scripts/utility/sizeUtil";
 
 const { MB, GB } = SIZE_UNITS;
 
-const NOT_A_NUMBER = "Enter the size in digits, with a decimal point if needed, e.g. 2.5.";
+const NOT_A_NUMBER = "Enter the size in plain digits, with a decimal point if needed.";
 
 describe("sizeBytesFrom", () => {
   it.each([

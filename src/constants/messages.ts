@@ -705,7 +705,7 @@ export class Messages {
     static readonly quotaFailed: string = "Failed to change the quota";
     static readonly maxFileSizeFailed: string = "Failed to change the file size limit";
     static readonly sizeNotANumber: string =
-      "Enter the size in digits, with a decimal point if needed, e.g. 2.5.";
+      "Enter the size in plain digits, with a decimal point if needed.";
     static readonly sizeNotWholeBytes: string = "Enter a whole number of bytes.";
     /** `min` is already formatted, e.g. "1 byte". */
     static sizeBelow(min: string): string {
