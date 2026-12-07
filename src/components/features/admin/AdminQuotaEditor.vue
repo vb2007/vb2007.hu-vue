@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Sets an account's upload quota, or puts it back on the default (`AdminSizeEditor`). */
-import { Messages } from "@/constants/messages";
+import { computed } from "vue";
+import type { SizeEditorTexts } from "@/types/admin";
 import type { AdminUser } from "@/types/api/admin";
 import AdminSizeEditor from "./AdminSizeEditor.vue";
 
@@ -9,6 +10,16 @@ const props = defineProps<{
   saving: boolean;
   setQuota: (id: string, quotaBytes: number | null) => Promise<boolean>;
 }>();
+
+const texts = computed<SizeEditorTexts>(() => ({
+  form: `Set ${props.user.username}'s quota`,
+  field: "New quota",
+  unit: "Quota unit",
+  save: "Save quota",
+  reset: "Use default quota",
+  saved: (size) => `Quota set to ${size}.`,
+  resetDone: (size) => `Back on the default quota, ${size}.`
+}));
 
 /**
  * Only for a new quota: an account already over its quota isn't warned about the quota it has.
@@ -24,7 +35,7 @@ const belowUsage = (bytes: number) =>
     :bytes="user.uploads.quotaBytes"
     :is-custom="user.uploads.hasCustomQuota"
     :saving="saving"
-    :texts="Messages.Admin.quotaEditor(user.username)"
+    :texts="texts"
     :save="(bytes) => setQuota(user.id, bytes)"
     :hint="belowUsage"
   />

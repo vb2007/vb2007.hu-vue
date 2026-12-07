@@ -117,11 +117,18 @@ describe("useUploadQueue", () => {
     expect(api.items.value[0].error).toBe("The file is over the limit of 10 MB.");
     expect(onRefused).toHaveBeenCalledOnce();
 
+    // A retry against the same limit is refused again, and asks for usage again.
+    api.retry(api.items.value[0].id);
+    expect(api.items.value[0].status).toBe("failed");
+    expect(onRefused).toHaveBeenCalledTimes(2);
+
     // Nothing goes by itself once the limit is raised: only the retried file, once.
     usage.value = someUsage({ maxFileSizeBytes: 30 * MB });
     expect(requests).toHaveLength(1);
     api.retry(api.items.value[0].id);
+    expect(onRefused).toHaveBeenCalledTimes(2);
     api.retry(api.items.value[1].id);
+    expect(onRefused).toHaveBeenCalledTimes(3);
     expect(api.items.value.map((item) => item.status)).toEqual([
       "uploading",
       "failed",

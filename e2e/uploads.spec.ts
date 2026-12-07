@@ -583,17 +583,22 @@ test("the page goes by the account's own file size limit, and catches up when th
   await expect(queue.getByText("The file is over the limit of 1,500,000 bytes.")).toBeVisible();
   expect(sent).toHaveLength(0);
 
-  // The admin raises it with the page open: the refusal asks for the limit again, so a retry goes
-  // by the raised one. Nothing goes by itself, so nothing is sent twice.
+  // The admin raises it with the page open: a retry still goes by the limit the page has, but asks
+  // for it again, so the next one goes by the raised limit. Nothing goes by itself.
   me.uploads.customMaxFileSizeBytes = 2 * MB;
-  await input.setInputFiles(png("raised.png", 1600000));
-  await expect(page.getByText(/^Up to 2 MB each\./)).toBeVisible();
   const retry = queue.getByRole("button", { name: "Retry" });
-  await expect(retry).toHaveCount(2);
+  await retry.click();
+  await expect(page.getByText(/^Up to 2 MB each\./)).toBeVisible();
   expect(sent).toHaveLength(0);
-  await retry.first().click();
-  await expect(retry).toHaveCount(1);
-  await retry.first().click();
+  await retry.click();
+  await expect(queue.getByText(/^Uploaded/)).toBeVisible();
+  expect(sent).toHaveLength(1);
+
+  // A file added with a stale limit asks for it again in the same way.
+  me.uploads.customMaxFileSizeBytes = 3 * MB;
+  await input.setInputFiles(png("raised.png", 2500000));
+  await expect(page.getByText(/^Up to 3 MB each\./)).toBeVisible();
+  await retry.click();
   await expect(queue.getByText(/^Uploaded/)).toHaveCount(2);
   expect(sent).toHaveLength(2);
   expect(api.uploads.map((upload) => upload.originalFileName).sort()).toEqual([

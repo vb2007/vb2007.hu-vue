@@ -77,6 +77,9 @@ export const useUploadQueue = (
     return retryable ? "failed" : "rejected";
   };
 
+  /** Whether a file is over the limit usage last gave, which the admin may have raised since. */
+  const isOverLimit = (file: File) => !!usage.value && file.size > usage.value.maxFileSizeBytes;
+
   const run = async (id: number) => {
     const item = find(id);
     const controller = new AbortController();
@@ -120,7 +123,7 @@ export const useUploadQueue = (
   const add = (files: Iterable<File>, visibility: UploadVisibility) => {
     let overLimit = false;
     for (const file of files) {
-      overLimit ||= !!usage.value && file.size > usage.value.maxFileSizeBytes;
+      overLimit ||= isOverLimit(file);
       const error = check(file);
       items.value.push({
         id: nextId++,
@@ -153,6 +156,8 @@ export const useUploadQueue = (
     item.error = error;
     item.status = statusFor(error);
     pump();
+    // Refused again: ask for usage again, so the next retry goes by a raised limit.
+    if (isOverLimit(item.file)) onRefused();
   };
 
   /** Takes one finished, failed or rejected file off the list. */

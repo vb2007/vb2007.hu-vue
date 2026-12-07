@@ -6,7 +6,6 @@
 import { computed, useId, watch } from "vue";
 import { AdminRoutes } from "@/constants/admin";
 import { Limits } from "@/constants/limits";
-import { Messages } from "@/constants/messages";
 import { useAdminUser } from "@/composables/useAdminUser";
 import { formatDate, formatDateTime } from "@/scripts/utility/dateUtil";
 import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
@@ -14,6 +13,7 @@ import BaseButton from "@/components/ui/BaseButton.vue";
 import StationBoard from "@/components/ui/StationBoard.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
 import StatusPill from "@/components/ui/StatusPill.vue";
+import type { SizeEditorTexts } from "@/types/admin";
 import type { AdminUser } from "@/types/api/admin";
 import AdminApiKeyList from "./AdminApiKeyList.vue";
 import AdminDeleteUser from "./AdminDeleteUser.vue";
@@ -47,6 +47,16 @@ const {
 watch(() => props.id, load, { immediate: true });
 
 const storageTitle = useId();
+
+const maxFileSizeTexts = computed<SizeEditorTexts>(() => ({
+  form: `Set ${user.value!.username}'s file size limit`,
+  field: "New file size limit",
+  unit: "File size limit unit",
+  save: "Save file size limit",
+  reset: "Use default limit",
+  saved: (size) => `File size limit set to ${size}.`,
+  resetDone: (size) => `Back on the default file size limit, ${size}.`
+}));
 const apiKeysTitle = useId();
 const actionsTitle = useId();
 
@@ -216,7 +226,7 @@ const mfa = computed(() => {
               :bytes="user.uploads.maxFileSizeBytes"
               :is-custom="user.uploads.hasCustomMaxFileSize"
               :saving="isSavingMaxFileSize"
-              :texts="Messages.Admin.maxFileSizeEditor(user.username)"
+              :texts="maxFileSizeTexts"
               :minimum="Limits.Upload.minMaxFileSizeBytes"
               :save="(bytes) => setMaxFileSize(user!.id, bytes)"
             />
