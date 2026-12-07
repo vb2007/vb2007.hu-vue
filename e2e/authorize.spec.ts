@@ -186,6 +186,9 @@ test("a server-to-server client is shown, and the API's 400 ends its request", a
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("alert").filter({ hasText: INVALID_REQUEST })).toBeFocused();
+  await expect(
+    page.getByText("redirect_uri isn't one of this client's redirect URIs.")
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/authorize");
   expect(api.authorizations).toEqual([{ ...PARAMS, client_id: "no-redirects", approve: true }]);

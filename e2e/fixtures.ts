@@ -121,8 +121,8 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  * `GET /sharex/upload.sxcu`, `/sharex/paste.sxcu` and `/sharex/shorten.sxcu` (vb2007/vb2007.hu-api#573) answer anyone with ShareX's custom uploader as JSON,
  * shaped like the API's `sharexUploaders`, its `Authorization` header holding `SHAREX_TOKEN_PLACEHOLDER` for the key's token; `api.sharexFileFails(name)`
  * answers that one's file with a 500 instead.
- * `GET /oauth/clients/:clientId` (public) answers the clients of `OAUTH_CLIENTS` (`spotdl`, named "spotdl-web", with `spotdl:submit`)
- * and "no-redirects", which users can't sign in to, and 404 for any other id; `POST /user/api-keys` takes their app scopes next to the built-in ones.
+ * `GET /oauth/clients/:clientId` (public) answers every client of `OAUTH_CLIENTS` (`spotdl`, named "spotdl-web", with `spotdl:submit`,
+ * and `no-redirects`, which users can't sign in to) and 404 for any other id; `POST /user/api-keys` takes their app scopes next to the built-in ones.
  * `api.hasMfaTotp()` turns an authenticator app on instead (vb2007/vb2007.hu-api#447): `POST /auth/mfa/verify` then takes `{ method: "totp", code: MOCK_TOTP_CODE }`, nothing mailed.
  * `POST /user/mfa/totp` (confirmed like the e-mail toggle) answers `MOCK_TOTP_SECRET`, which `POST /user/mfa/totp/confirm` turns on with `MOCK_TOTP_CODE` within 5 tries
  * (vb2007/vb2007.hu-api#494: a wrong code answers `attemptsLeft`, a setup that's gone `reason`, and `api.endsTotpSetup(how)` ends one); `DELETE /user/mfa/totp` turns it off.

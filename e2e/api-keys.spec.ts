@@ -280,7 +280,7 @@ test("a deep link fills in the create form, offering any registered app's scopes
 }) => {
   api.loggedInAs(MOCK_EMAIL, "e2e");
   await page.goto(
-    "/account?newApiKey=1&name=spotdl%20extension&scopes=uploads:write,admin:read,nobody:submit,no-redirects:read"
+    "/account?newApiKey=1&name=spotdl%20extension&scopes=uploads:write,admin:read,nobody:submit,no-such-app:read,no-redirects:read"
   );
   await expect(page).toHaveURL(/\/account\/api-keys\?newApiKey=1&/);
   const name = page.getByLabel("Name", { exact: true });
@@ -290,7 +290,7 @@ test("a deep link fills in the create form, offering any registered app's scopes
   await expect(page.getByRole("group", { name: "Uploads" }).getByLabel("Read")).not.toBeChecked();
   await expect(page.getByRole("group", { name: "Admin" })).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText(
-    "The link asked for scopes it can't set, so they're left out: admin:read, nobody:submit."
+    "The link asked for scopes it can't set, so they're left out: admin:read, nobody:submit, and 1 more."
   );
   // A server-to-server app, one users can't sign in to, is still offered (vb2007/vb2007.hu-api#619).
   await expect(
