@@ -1,17 +1,19 @@
 <script setup lang="ts">
 /**
  * One account for the superuser: who it is and how it logs in, what it owns, its upload storage
- * with the quota editor, its API keys, and the Actions that can be taken on it.
+ * with the quota and file size limit editors, its API keys, and the Actions that can be taken on it.
  */
 import { computed, useId, watch } from "vue";
 import { AdminRoutes } from "@/constants/admin";
+import { Limits } from "@/constants/limits";
 import { useAdminUser } from "@/composables/useAdminUser";
 import { formatDate, formatDateTime } from "@/scripts/utility/dateUtil";
-import { formatBytes } from "@/scripts/utility/sizeUtil";
+import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
 import BaseButton from "@/components/ui/BaseButton.vue";
 import StationBoard from "@/components/ui/StationBoard.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
 import StatusPill from "@/components/ui/StatusPill.vue";
+import type { SizeEditorTexts } from "@/types/admin";
 import type { AdminUser } from "@/types/api/admin";
 import AdminApiKeyList from "./AdminApiKeyList.vue";
 import AdminDeleteUser from "./AdminDeleteUser.vue";
@@ -21,6 +23,7 @@ import AdminQuotaMeter from "./AdminQuotaMeter.vue";
 import AdminRenameUser from "./AdminRenameUser.vue";
 import AdminResetMfa from "./AdminResetMfa.vue";
 import AdminRevokeApiKeys from "./AdminRevokeApiKeys.vue";
+import AdminSizeEditor from "./AdminSizeEditor.vue";
 import AdminUserAction from "./AdminUserAction.vue";
 import AdminUserSuspension from "./AdminUserSuspension.vue";
 import AdminUserTags from "./AdminUserTags.vue";
@@ -36,11 +39,24 @@ const {
   applyUser,
   isSavingQuota,
   quotaError,
-  setQuota
+  setQuota,
+  isSavingMaxFileSize,
+  maxFileSizeError,
+  setMaxFileSize
 } = useAdminUser();
 watch(() => props.id, load, { immediate: true });
 
 const storageTitle = useId();
+
+const maxFileSizeTexts = computed<SizeEditorTexts>(() => ({
+  form: `Set ${user.value!.username}'s file size limit`,
+  field: "New file size limit",
+  unit: "File size limit unit",
+  save: "Save file size limit",
+  reset: "Use default limit",
+  saved: (size) => `File size limit set to ${size}.`,
+  resetDone: (size) => `Back on the default file size limit, ${size}.`
+}));
 const apiKeysTitle = useId();
 const actionsTitle = useId();
 
@@ -187,6 +203,33 @@ const mfa = computed(() => {
           <div class="storage__editor">
             <StatusMessage v-if="quotaError" tone="error">{{ quotaError }}</StatusMessage>
             <AdminQuotaEditor :user="user" :saving="isSavingQuota" :set-quota="setQuota" />
+          </div>
+        </div>
+        <div class="storage">
+          <div class="storage__usage">
+            <p class="limit">
+              <span class="limit__figure">{{
+                formatExactBytes(user.uploads.maxFileSizeBytes)
+              }}</span>
+              per file
+            </p>
+            <p class="note note--plain">
+              The largest file {{ user.username }} can upload, on
+              {{ user.uploads.hasCustomMaxFileSize ? "a custom limit" : "the default limit" }}.
+            </p>
+          </div>
+          <div class="storage__editor">
+            <StatusMessage v-if="maxFileSizeError" tone="error">{{
+              maxFileSizeError
+            }}</StatusMessage>
+            <AdminSizeEditor
+              :bytes="user.uploads.maxFileSizeBytes"
+              :is-custom="user.uploads.hasCustomMaxFileSize"
+              :saving="isSavingMaxFileSize"
+              :texts="maxFileSizeTexts"
+              :minimum="Limits.Upload.minMaxFileSizeBytes"
+              :save="(bytes) => setMaxFileSize(user!.id, bytes)"
+            />
           </div>
         </div>
       </section>
@@ -354,6 +397,25 @@ const mfa = computed(() => {
 
 .storage__usage {
   gap: var(--sp-2);
+}
+
+/* The file size limit under the quota, a hairline between them. */
+.storage + .storage {
+  padding-top: var(--sp-4);
+  border-top: var(--edge) solid var(--c-hairline);
+}
+
+/* Set like the quota meter's figure. */
+.limit {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.limit__figure {
+  color: var(--c-ink);
+  font-weight: 650;
 }
 
 @container (min-width: 40rem) {

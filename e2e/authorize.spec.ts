@@ -148,7 +148,6 @@ test.describe("a request that can't go on says why and goes nowhere", () => {
       "This sign-in link would send you somewhere the app didn't register, so it stops here. Go back to the app and try again."
     ],
     ["an unknown client", authorizePath({ client_id: "nope" }), INVALID_CLIENT],
-    ["a server-to-server client", authorizePath({ client_id: "no-redirects" }), INVALID_CLIENT],
     ["a missing parameter", authorizePath().replace(/&nonce=[^&]*/, ""), INVALID_REQUEST]
   ]) {
     test(what, async ({ page, api }) => {
@@ -173,6 +172,26 @@ test("the API's 400 ends the request on the page", async ({ page, api }) => {
   await expect(page.getByText(INVALID_AUTHORIZE_REQUEST)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/authorize");
+});
+
+test("a server-to-server client is shown, and the API's 400 ends its request", async ({
+  page,
+  api
+}) => {
+  api.loggedInAs(MOCK_EMAIL, "e2e");
+  await page.goto(authorizePath({ client_id: "no-redirects" }));
+  await expect(page.getByText("wants you to sign in with your vb2007.hu account")).toContainText(
+    "No redirects"
+  );
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: INVALID_REQUEST })).toBeFocused();
+  await expect(
+    page.getByText("redirect_uri isn't one of this client's redirect URIs.")
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/authorize");
+  expect(api.authorizations).toEqual([{ ...PARAMS, client_id: "no-redirects", approve: true }]);
 });
 
 test("the API's 429 holds both keys for its wait", async ({ page, api }) => {

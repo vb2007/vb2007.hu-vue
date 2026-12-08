@@ -54,6 +54,12 @@ describe("UploadComposer", () => {
       "Up to 10 MB each. Images, video, audio, PDFs, text and archives."
     );
     expect(dropzone.props("accept")).toBe(".png,image/png,.jpg,image/jpeg,.txt,text/plain");
+
+    // The account's own limit, exactly, when it isn't a round size.
+    await wrapper.setProps({ usage: someUsage({ maxFileSizeBytes: 1500000 }) });
+    expect(dropzone.props("hint")).toBe(
+      "Up to 1,500,000 bytes each. Images, video, audio, PDFs, text and archives."
+    );
   });
 
   it("queues dropped files, uploads them and reports each one that lands", async () => {

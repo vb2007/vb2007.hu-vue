@@ -28,6 +28,10 @@ export interface AdminUser {
     quotaBytes: number;
     /** False while the user is on the default quota. */
     hasCustomQuota: boolean;
+    /** The largest file the user can upload: their own limit, else the default (vb2007/vb2007.hu-api#623). */
+    maxFileSizeBytes: number;
+    /** False while the user is on the default file size limit. */
+    hasCustomMaxFileSize: boolean;
   };
 }
 
@@ -71,9 +75,15 @@ export interface SetUploadQuotaBody {
   quotaBytes: number | null;
 }
 
-/** `PATCH /admin/users/:id/upload-quota` */
-export interface UploadQuotaResponse extends MessageResponse {
+/** `PATCH /admin/users/:id/upload-quota` and `PATCH /admin/users/:id/upload-max-file-size` */
+export interface AdminUserUpdateResponse extends MessageResponse {
   user: AdminUser;
+}
+
+/** `PATCH /admin/users/:id/upload-max-file-size` (vb2007/vb2007.hu-api#623) */
+export interface SetUploadMaxFileSizeBody {
+  /** Whole bytes from 1, or `null` for the default limit. */
+  maxFileSizeBytes: number | null;
 }
 
 /** `PATCH /admin/users/:id` (vb2007/vb2007.hu-api#274): 2 to 16 characters once trimmed. */
@@ -282,12 +292,29 @@ export interface AdminStatsResponse {
   };
   /** Sign-ups waiting for their e-mail code whose registration hasn't expired yet. */
   pendingRegistrations: number;
-  settings: {
-    /** The quota of users without one of their own. */
-    defaultUploadQuotaBytes: number;
-    /** The largest file one upload takes. */
-    maxFileSizeBytes: number;
-  };
+  settings: AdminSettings;
+}
+
+/**
+ * The site's upload defaults in force (vb2007/vb2007.hu-api#620, #621): the superuser's, else the
+ * API's `UPLOAD_USER_QUOTA_MB` and `UPLOAD_MAX_FILESIZE`. Never `null`, and nothing says which.
+ */
+export interface AdminSettings {
+  /** The quota of users without one of their own. */
+  defaultUploadQuotaBytes: number;
+  /** The largest file of users without their own limit (vb2007/vb2007.hu-api#623). */
+  maxFileSizeBytes: number;
+}
+
+/**
+ * `PATCH /admin/settings`: either key or both; one left out keeps its value, and `null` goes back
+ * to the API's own default. Nothing is stored when either value is refused.
+ */
+export type UpdateSettingsBody = { [Key in keyof AdminSettings]?: number | null };
+
+/** `PATCH /admin/settings`: the settings in force after it. */
+export interface UpdateSettingsResponse extends MessageResponse {
+  settings: AdminSettings;
 }
 
 /**

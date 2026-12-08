@@ -10,6 +10,7 @@ import type {
   AdminUserListQuery,
   AdminUserResponse,
   AdminUsersResponse,
+  AdminUserUpdateResponse,
   ClearRateLimitsBody,
   ClearRateLimitsResponse,
   LogoutUserResponse,
@@ -20,9 +21,11 @@ import type {
   RenameUserResponse,
   RevokeApiKeysResponse,
   SetSuspensionBody,
+  SetUploadMaxFileSizeBody,
   SetUploadQuotaBody,
   SuspensionResponse,
-  UploadQuotaResponse
+  UpdateSettingsBody,
+  UpdateSettingsResponse
 } from "@/types/api/admin";
 import type {
   ApiKeysResponse,
@@ -584,9 +587,17 @@ export class Endpoints {
       path: "/admin/users/:id/mfa",
       credentials: true
     });
-    static readonly setUploadQuota = defineEndpoint<SetUploadQuotaBody, UploadQuotaResponse>()({
+    static readonly setUploadQuota = defineEndpoint<SetUploadQuotaBody, AdminUserUpdateResponse>()({
       method: HttpMethod.Patch,
       path: "/admin/users/:id/upload-quota",
+      credentials: true
+    });
+    static readonly setUploadMaxFileSize = defineEndpoint<
+      SetUploadMaxFileSizeBody,
+      AdminUserUpdateResponse
+    >()({
+      method: HttpMethod.Patch,
+      path: "/admin/users/:id/upload-max-file-size",
       credentials: true
     });
     /** Suspending ends the user's session and deletes their API keys; the superuser's own account answers 409. */
@@ -651,6 +662,12 @@ export class Endpoints {
     static readonly stats = defineEndpoint<undefined, AdminStatsResponse>()({
       method: HttpMethod.Get,
       path: "/admin/stats",
+      credentials: true
+    });
+    /** The default quota and file size limit, for users without their own. */
+    static readonly updateSettings = defineEndpoint<UpdateSettingsBody, UpdateSettingsResponse>()({
+      method: HttpMethod.Patch,
+      path: "/admin/settings",
       credentials: true
     });
     static readonly mailBudget = defineEndpoint<undefined, MailBudgetResponse>()({

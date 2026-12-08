@@ -105,7 +105,44 @@ describe("useUploadQueue", () => {
 
     usage.value = someUsage({ count: 9, maxCount: 10 });
     api.retry(item.id);
-    expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" });
+    expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" }); // Refused here, not by the API, so nothing asks for usage again.
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it("asks for usage again for a file over the limit, and keeps it retryable for a raised one", () => {
+    usage.value = someUsage({ maxFileSizeBytes: 10 * MB });
+    const { api } = mountQueue();
+    api.add([aFile("big.png", 20 * MB), aFile("huge.png", 40 * MB), aFile("a.png")], "private");
+
+    expect(api.items.value.map((item) => item.status)).toEqual(["failed", "failed", "uploading"]);
+    expect(api.items.value[0].error).toBe("The file is over the limit of 10 MB.");
+    expect(onRefused).toHaveBeenCalledOnce();
+
+    // A retry against the same limit is refused again, and asks for usage again.
+    api.retry(api.items.value[0].id);
+    expect(api.items.value[0].status).toBe("failed");
+    expect(onRefused).toHaveBeenCalledTimes(2);
+
+    // Nothing goes by itself once the limit is raised: only the retried file, once.
+    usage.value = someUsage({ maxFileSizeBytes: 30 * MB });
+    expect(requests).toHaveLength(1);
+    api.retry(api.items.value[0].id);
+    expect(onRefused).toHaveBeenCalledTimes(2);
+    api.retry(api.items.value[1].id);
+    expect(onRefused).toHaveBeenCalledTimes(3);
+    expect(api.items.value.map((item) => item.status)).toEqual([
+      "uploading",
+      "failed",
+      "uploading"
+    ]);
+    expect(api.items.value[1].error).toBe("The file is over the limit of 30 MB.");
+    expect(requests).toHaveLength(2);
+  });
+
+  it("doesn't ask for usage again when every file fits", () => {
+    const { api } = mountQueue();
+    api.add([aFile("a.png")], "private");
+    expect(onRefused).not.toHaveBeenCalled();
   });
 
   it("rejects an empty file even before usage is known", () => {
@@ -146,6 +183,7 @@ describe("useUploadQueue", () => {
     api.retry(api.items.value[0].id);
     expect(api.items.value[0]).toMatchObject({ status: "uploading", error: "" });
     expect(requests).toHaveLength(2);
+    expect(onRefused).toHaveBeenCalledTimes(1);
   });
 
   it("fails an upload whose connection dropped because the session ended with the login message", async () => {
@@ -163,6 +201,8 @@ describe("useUploadQueue", () => {
       status: "failed",
       error: "You must be logged in to perform this action."
     });
+    // Logged out, there's no usage to ask for.
+    expect(onRefused).not.toHaveBeenCalled();
   });
 
   it("rejects a retry the pre-check now says no to, e.g. once the quota filled up", async () => {
@@ -179,6 +219,8 @@ describe("useUploadQueue", () => {
       status: "failed",
       error: "Error connecting to server"
     });
+    // The API's early 413 can read as a dropped connection, so the limits are asked for again.
+    expect(onRefused).toHaveBeenCalledOnce();
 
     usage.value = someUsage({ usedBytes: 99 * MB });
     api.retry(api.items.value[0].id);

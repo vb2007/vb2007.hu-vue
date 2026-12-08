@@ -2,7 +2,13 @@
 import { useId } from "vue";
 import AppIcon from "./AppIcon.vue";
 
-defineProps<{ label: string; options: { value: T; label: string }[]; size?: "md" | "sm" }>();
+defineProps<{
+  label: string;
+  options: { value: T; label: string }[];
+  size?: "md" | "sm";
+  /** Names the select for assistive tech in place of `label`, e.g. when two on a page share it. */
+  accessibleName?: string;
+}>();
 const model = defineModel<T>({ required: true });
 const id = useId();
 </script>
@@ -11,7 +17,7 @@ const id = useId();
   <div class="field" :class="`field--${size ?? 'md'}`">
     <label class="field__label" :for="id">{{ label }}</label>
     <div class="field__control">
-      <select :id="id" v-model="model" class="field__select">
+      <select :id="id" v-model="model" class="field__select" :aria-label="accessibleName">
         <option v-for="option in options" :key="option.value" :value="option.value">
           {{ option.label }}
         </option>

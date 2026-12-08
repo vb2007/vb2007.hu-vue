@@ -1,14 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import { Limits } from "@/constants/limits";
 import { Messages } from "@/constants/messages";
 import { useAdminOverview } from "@/composables/useAdminOverview";
-import { formatBytes } from "@/scripts/utility/sizeUtil";
+import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
 import BaseButton from "@/components/ui/BaseButton.vue";
 import StationBoard from "@/components/ui/StationBoard.vue";
 import StatusMessage from "@/components/ui/StatusMessage.vue";
+import type { SizeEditorTexts } from "@/types/admin";
+import type { AdminSettings } from "@/types/api/admin";
+import AdminSizeEditor from "./AdminSizeEditor.vue";
 import MailBudgetMeter from "./MailBudgetMeter.vue";
 
-const { stats, statsError, mailBudget, mailBudgetError, isLoading, load } = useAdminOverview();
+const {
+  stats,
+  statsError,
+  mailBudget,
+  mailBudgetError,
+  isLoading,
+  load,
+  savingSetting,
+  settingError,
+  saveSetting
+} = useAdminOverview();
 onMounted(load);
 
 /** The ledger's rows: a label, its figure, and what the figure counts when the label alone doesn't say. */
@@ -36,17 +50,46 @@ const totals = computed(() => {
   ];
 });
 
-const settings = computed(() => {
-  const { defaultUploadQuotaBytes, maxFileSizeBytes } = stats.value!.settings;
-  return [
-    {
-      label: "Default quota",
-      figure: formatBytes(defaultUploadQuotaBytes),
-      about: "For users without their own"
-    },
-    { label: "Largest file", figure: formatBytes(maxFileSizeBytes), about: "Per upload" }
-  ];
-});
+/**
+ * Each upload setting: its label, the smallest size the API takes for it and its editor's copy.
+ * The API doesn't say whether a setting is the superuser's or its own default, so the editor's
+ * reset key always works: a reset on the default changes nothing.
+ */
+const SETTINGS: {
+  key: keyof AdminSettings;
+  label: string;
+  /** The smallest size the API takes, when it isn't the editor's 0. */
+  minimum?: number;
+  texts: SizeEditorTexts;
+}[] = [
+  {
+    key: "defaultUploadQuotaBytes",
+    label: "Default quota",
+    texts: {
+      form: "Set the default quota",
+      field: "New default quota",
+      unit: "Default quota unit",
+      save: "Save default quota",
+      reset: "Use API default quota",
+      saved: (size) => `Default quota set to ${size}.`,
+      resetDone: (size) => `Default quota is the API's again: ${size}.`
+    }
+  },
+  {
+    key: "maxFileSizeBytes",
+    label: "Default file size limit",
+    minimum: Limits.Upload.minMaxFileSizeBytes,
+    texts: {
+      form: "Set the default file size limit",
+      field: "New default limit",
+      unit: "Default limit unit",
+      save: "Save default limit",
+      reset: "Use API default limit",
+      saved: (size) => `Default file size limit set to ${size}.`,
+      resetDone: (size) => `Default file size limit is the API's again: ${size}.`
+    }
+  }
+];
 </script>
 
 <template>
@@ -82,17 +125,32 @@ const settings = computed(() => {
             </dl>
           </section>
 
-          <section v-if="stats && !statsError" class="part" aria-labelledby="site-settings">
+          <!-- Kept through a failed reload, with the figures last known, so a save's line stays. -->
+          <section v-if="stats" class="part" aria-labelledby="site-settings">
             <h3 id="site-settings" class="part__title">Upload settings</h3>
-            <dl class="ledger">
-              <div v-for="row in settings" :key="row.label" class="ledger__row">
-                <dt>
-                  {{ row.label }}
-                  <span class="ledger__about">{{ row.about }}</span>
-                </dt>
-                <dd>{{ row.figure }}</dd>
-              </div>
-            </dl>
+            <!-- Each setting's figure, exact, on its own ledger row, with its editor under it. -->
+            <div v-for="{ key, label, minimum, texts } in SETTINGS" :key="key" class="setting">
+              <dl class="ledger">
+                <div class="ledger__row">
+                  <dt>
+                    {{ label }}
+                    <span class="ledger__about">For users without their own</span>
+                  </dt>
+                  <dd>{{ formatExactBytes(stats.settings[key]) }}</dd>
+                </div>
+              </dl>
+              <StatusMessage v-if="settingError[key]" tone="error">{{
+                settingError[key]
+              }}</StatusMessage>
+              <AdminSizeEditor
+                :bytes="stats.settings[key]"
+                :is-custom="true"
+                :saving="savingSetting[key]"
+                :texts="texts"
+                :minimum="minimum"
+                :save="(bytes) => saveSetting(key, bytes)"
+              />
+            </div>
           </section>
         </div>
       </div>
@@ -128,6 +186,16 @@ const settings = computed(() => {
   gap: var(--sp-6);
 }
 
+/* A setting's ledger row, then its editor; a little more room before the next setting. */
+.setting {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.setting + .setting {
+  padding-top: var(--sp-2);
+}
+
 .part__note {
   color: var(--c-ink-soft);
   font-weight: 600;
@@ -142,7 +210,9 @@ const settings = computed(() => {
 
 .ledger__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* A long exact figure takes at most half the row and wraps (mid-number if it must, see
+     `dd`), leaving the label its room. */
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
   align-items: baseline;
   gap: var(--sp-3);
   padding: var(--sp-2) 0;
@@ -162,6 +232,7 @@ const settings = computed(() => {
 
 .ledger dd {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-code);
   font-size: var(--fs-base);
   font-weight: 600;

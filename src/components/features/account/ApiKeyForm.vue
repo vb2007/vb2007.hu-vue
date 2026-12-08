@@ -455,7 +455,8 @@ onMounted(focusFirst);
   background: var(--c-led);
 }
 
-.key-form__area:last-of-type {
+/* The last area, by class: the Apps box after it is a div too, so :last-of-type misses it. */
+.key-form__area:not(:has(+ .key-form__area)) {
   border-bottom: var(--edge) solid var(--c-hairline);
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }

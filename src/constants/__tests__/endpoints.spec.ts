@@ -79,6 +79,7 @@ describe("Endpoints", () => {
     [Endpoints.Admin.deleteUser, "DELETE", "/admin/users/:id", true],
     [Endpoints.Admin.resetUserMfa, "DELETE", "/admin/users/:id/mfa", true],
     [Endpoints.Admin.setUploadQuota, "PATCH", "/admin/users/:id/upload-quota", true],
+    [Endpoints.Admin.setUploadMaxFileSize, "PATCH", "/admin/users/:id/upload-max-file-size", true],
     [Endpoints.Admin.setSuspension, "PATCH", "/admin/users/:id/suspension", true],
     [Endpoints.Admin.userUploads, "GET", "/admin/users/:id/uploads", true],
     [Endpoints.Admin.pastes, "GET", "/admin/pastes", true],
@@ -88,6 +89,7 @@ describe("Endpoints", () => {
     [Endpoints.Admin.removePendingRegistration, "DELETE", "/admin/pending-registrations/:id", true],
     [Endpoints.Admin.clearRateLimits, "DELETE", "/admin/rate-limits", true],
     [Endpoints.Admin.stats, "GET", "/admin/stats", true],
+    [Endpoints.Admin.updateSettings, "PATCH", "/admin/settings", true],
     [Endpoints.Admin.mailBudget, "GET", "/admin/mail-budget", true]
   ])("declares %o", (endpoint, method, path, credentials) => {
     expect(endpoint).toMatchObject({ method, path, credentials });

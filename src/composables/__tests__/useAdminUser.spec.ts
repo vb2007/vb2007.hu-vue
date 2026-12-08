@@ -126,6 +126,48 @@ describe("useAdminUser", () => {
     expect(api.quotaError.value).toBe("");
   });
 
+  it("sets a file size limit, or shows why it failed until the next load", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { user: anAdminUserDetails("a") }));
+    const { api } = mountComposable(() => useAdminUser());
+    await api.load("a");
+
+    const updated = anAdminUser("a", {
+      uploads: { maxFileSizeBytes: 1500000, hasCustomMaxFileSize: true }
+    });
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { user: updated }));
+    const saving = api.setMaxFileSize("a", 1500000);
+    expect(api.isSavingMaxFileSize.value).toBe(true);
+
+    expect(await saving).toBe(true);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://api.test/admin/users/a/upload-max-file-size",
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ maxFileSizeBytes: 1500000 }),
+        credentials: "include"
+      }
+    );
+    expect(api.user.value).toEqual({ ...anAdminUserDetails("a"), uploads: updated.uploads });
+    expect(api.isSavingMaxFileSize.value).toBe(false);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(500, {}));
+    expect(await api.setMaxFileSize("a", null)).toBe(false);
+    expect(api.maxFileSizeError.value).toMatch(Messages.Admin.maxFileSizeFailed);
+    expect(api.isSavingMaxFileSize.value).toBe(false);
+
+    // A save still on its way when another account loads leaves that one alone.
+    const late = deferResponse(fetchMock);
+    const failing = api.setMaxFileSize("a", 5);
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { user: anAdminUserDetails("b") }));
+    await api.load("b");
+    expect(api.maxFileSizeError.value).toBe("");
+    expect(api.isSavingMaxFileSize.value).toBe(false);
+    late.respond(jsonResponse(500, {}));
+    expect(await failing).toBe(false);
+    expect(api.maxFileSizeError.value).toBe("");
+  });
+
   it("leaves the next account alone when a save lands after switching to it", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { user: anAdminUserDetails("a") }));
     const { api } = mountComposable(() => useAdminUser());
