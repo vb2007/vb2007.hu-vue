@@ -131,6 +131,21 @@ export class Limits {
     ] as const satisfies readonly ApiKeyScope[];
   };
 
+  /**
+   * The admin's OAuth clients (vb2007/vb2007.hu-api#650), like the API's `oauthClients` checks: an
+   * id or scope is a name of lowercase letters, digits and hyphens that starts with a letter or
+   * digit, and an id can't be the first part of an API key scope, compared lowercased.
+   */
+  static readonly OauthClient = class {
+    static readonly nameMaxLength: number = 64;
+    static readonly namePattern: RegExp = /^[a-z0-9][a-z0-9-]{0,63}$/;
+    static readonly reservedIds: readonly string[] = [
+      ...new Set(Limits.ApiKeys.scopes.map((scope) => scope.split(":")[0].toLowerCase()))
+    ];
+    /** Hosts a redirect URI may use plain http on. */
+    static readonly loopbackHosts: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
+  };
+
   static readonly Upload = class {
     /**
      * The API's `UPLOAD_JSON_VALIDATION_MAX_BYTES` (vb2007/vb2007.hu-api#529): a file it would store

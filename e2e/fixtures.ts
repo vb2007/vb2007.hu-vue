@@ -125,6 +125,10 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  * answers that one's file with a 500 instead.
  * `GET /oauth/clients/:clientId` (public) answers every client of `OAUTH_CLIENTS` (`spotdl`, named "spotdl-web", with `spotdl:submit`,
  * and `no-redirects`, which users can't sign in to) and 404 for any other id; `POST /user/api-keys` takes their app scopes next to the built-in ones.
+ * Those two are the environment's, read-only; the superuser manages the database's own clients (vb2007/vb2007.hu-api#650) through `/admin/oauth-clients`,
+ * which lists both sorted by id, and `api.hasOauthClient(...)` arranges one. A database client is a registered client like the others: the lookup,
+ * the authorize page, app scopes and rate-limit clearing all take it. Creating answers `MOCK_OAUTH_CLIENT_SECRET`, rotating `MOCK_OAUTH_CLIENT_SECRET`
+ * with the rotation's count appended; deleting a client, or removing scopes from it, strips its `<id>:<scope>` app scopes from every API key.
  * `api.hasMfaTotp()` turns an authenticator app on instead (vb2007/vb2007.hu-api#447): `POST /auth/mfa/verify` then takes `{ method: "totp", code: MOCK_TOTP_CODE }`, nothing mailed.
  * `POST /user/mfa/totp` (confirmed like the e-mail toggle) answers `MOCK_TOTP_SECRET`, which `POST /user/mfa/totp/confirm` turns on with `MOCK_TOTP_CODE` within 5 tries
  * (vb2007/vb2007.hu-api#494: a wrong code answers `attemptsLeft`, a setup that's gone `reason`, and `api.endsTotpSetup(how)` ends one); `DELETE /user/mfa/totp` turns it off.
@@ -296,6 +300,45 @@ const OAUTH_CLIENTS = [
   },
   { id: "no-redirects", name: "No redirects", redirectUris: [] as string[], scopes: ["read"] }
 ];
+/** A database OAuth client as the admin routes answer it (vb2007/vb2007.hu-api#650): never its secret. */
+export interface MockOauthClient {
+  id: string;
+  name: string;
+  redirectUris: string[];
+  scopes: string[];
+  accountStatus: boolean;
+  source: "database" | "env";
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+/** The secret `POST /admin/oauth-clients` answers, in place of the API's random one. */
+export const MOCK_OAUTH_CLIENT_SECRET = "e2e-oauth-client-secret";
+/**
+ * The API's `oauthClients` checks. Placeholder wording until the API's PR settles its strings:
+ * the site shows whatever the API says, so only the statuses matter to the specs.
+ */
+const OAUTH_CLIENT_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const OAUTH_CLIENT_FIELDS = ["name", "redirectUris", "scopes", "accountStatus"];
+const OAUTH_CLIENT_NOT_FOUND: MockResponse = {
+  status: 404,
+  body: { error: "There is no such OAuth client." }
+};
+const OAUTH_CLIENT_READ_ONLY: MockResponse = {
+  status: 409,
+  body: { error: "This OAuth client is set in the environment and can't be changed here." }
+};
+const isRedirectUri = (value: unknown) => {
+  if (typeof value !== "string" || !URL.canParse(value) || value.includes("#")) return false;
+  const { protocol, hostname } = new URL(value);
+  return (
+    protocol === "https:" ||
+    (protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
+  );
+};
+const isNameList = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every((item) => typeof item === "string" && OAUTH_CLIENT_NAME.test(item)) &&
+  new Set(value).size === value.length;
 /** The code every approval the mock answers carries, in place of the API's random one. */
 export const MOCK_OAUTH_CODE = "e2e-oauth-code";
 /** The API's `Responses.OAuth.invalidAuthorizeRequest`. */
@@ -762,9 +805,6 @@ const API_KEY_SCOPES = [
   "admin:read",
   "admin:write"
 ];
-const APP_SCOPES = OAUTH_CLIENTS.flatMap(({ id, scopes }) =>
-  scopes.map((scope) => `${id}:${scope}`)
-);
 const API_KEY_NOT_FOUND: MockResponse = {
   status: 404,
   body: { error: "There is no such API key on this account." }
@@ -860,6 +900,10 @@ export class MockApi {
   private readonly userPendingEmails = new Map<string, string>();
   /** Sign-ups the admin's System page lists (see `hasPendingRegistration`). */
   readonly adminPendingRegistrations: { id: string; email: string; expiresAt: string }[] = [];
+  /** The database's OAuth clients (see `hasOauthClient`), beside the environment's `OAUTH_CLIENTS`. */
+  readonly dbOauthClients: MockOauthClient[] = [];
+  /** How many secrets the admin routes rotated, for each rotation's own secret. */
+  private oauthSecretRotations = 0;
   /** Rate limiters counting for a key (see `countsRateLimit`). */
   private rateLimitCounts: (RateLimitKey & { name: MockRateLimiter })[] = [];
   /** What `PATCH /user/password` checks the current password against, and changes. */
@@ -1130,6 +1174,41 @@ export class MockApi {
         ...(githubLogin && { githubId: `gh-${user.username}`, githubLogin })
       });
     }
+  }
+
+  /** Registers a database OAuth client, as the superuser's `POST /admin/oauth-clients` would. */
+  hasOauthClient(id: string, client: Partial<Omit<MockOauthClient, "id" | "source">> = {}) {
+    const createdAt = new Date(this.now()).toISOString();
+    const stored: MockOauthClient = {
+      id,
+      name: id,
+      redirectUris: [],
+      scopes: [],
+      accountStatus: false,
+      createdAt,
+      updatedAt: createdAt,
+      ...client,
+      source: "database"
+    };
+    this.dbOauthClients.push(stored);
+    return stored;
+  }
+
+  /** Every registered client: the environment's read-only ones and the database's, sorted by id. */
+  private oauthClients(): MockOauthClient[] {
+    const fromEnv = OAUTH_CLIENTS.map((client) => ({
+      ...client,
+      accountStatus: false,
+      source: "env" as const,
+      createdAt: null,
+      updatedAt: null
+    }));
+    return [...fromEnv, ...this.dbOauthClients].sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  /** The app scopes a key can hold: every client's `<id>:<scope>`. */
+  private appScopes() {
+    return this.oauthClients().flatMap(({ id, scopes }) => scopes.map((scope) => `${id}:${scope}`));
   }
 
   /** Lists a sign-up waiting for its code on the admin's System page, until its time (on the mock's clock) passes. */
@@ -1503,7 +1582,7 @@ export class MockApi {
 
   /** The API's `getOauthClient`: every registered client, also one without redirect URIs. */
   private oauthClient(id: string): MockResponse {
-    const client = OAUTH_CLIENTS.find((each) => each.id === id);
+    const client = this.oauthClients().find((each) => each.id === id);
     return client
       ? {
           status: 200,
@@ -1533,7 +1612,7 @@ export class MockApi {
         }
       };
     }
-    const client = OAUTH_CLIENTS.find((each) => each.id === sent.client_id);
+    const client = this.oauthClients().find((each) => each.id === sent.client_id);
     if (!client) {
       return { status: 400, body: { error: "client_id isn't a registered OAuth client." } };
     }
@@ -1818,6 +1897,17 @@ export class MockApi {
         ? this.renamePasskey(id, body?.name)
         : this.deletePasskey(id, body?.password);
     }
+    const oauthClientAdminRoute = endpoint.match(
+      /^(PATCH|DELETE|POST) \/admin\/oauth-clients\/([^/]+?)(\/secret)?$/
+    );
+    if (oauthClientAdminRoute) {
+      const [, method, id, secret] = oauthClientAdminRoute;
+      return this.changeOauthClient(
+        `${method}${secret ?? ""}`,
+        decodeURIComponent(id),
+        body as Record<string, unknown> | null
+      );
+    }
     const pendingRoute = endpoint.match(/^DELETE \/admin\/pending-registrations\/([^/]+)$/);
     if (pendingRoute) {
       return this.removePendingRegistration(decodeURIComponent(pendingRoute[1]));
@@ -1854,6 +1944,10 @@ export class MockApi {
         return this.updateSettings(body);
       case "GET /admin/mail-budget":
         return this.mailBudget();
+      case "GET /admin/oauth-clients":
+        return this.refuseNonSuperuser() ?? { status: 200, body: { clients: this.oauthClients() } };
+      case "POST /admin/oauth-clients":
+        return this.createOauthClient(body as Record<string, unknown> | null);
       case "GET /uploads":
         return this.listUploads(query, this.user?.username);
       case "GET /admin/uploads":
@@ -2684,7 +2778,7 @@ export class MockApi {
       !Array.isArray(scopes) ||
       !scopes.length ||
       new Set(scopes).size !== scopes.length ||
-      !scopes.every((scope) => API_KEY_SCOPES.includes(scope) || APP_SCOPES.includes(scope))
+      !scopes.every((scope) => API_KEY_SCOPES.includes(scope) || this.appScopes().includes(scope))
     ) {
       return {
         status: 400,
@@ -4167,6 +4261,103 @@ export class MockApi {
     };
   }
 
+  /** The API's checks of a client's fields: an unknown field, then each given one in its order. */
+  private oauthClientProblem(body: Record<string, unknown>, fields: string[]): string | undefined {
+    const unknown = Object.keys(body).find((field) => !fields.includes(field));
+    if (unknown) return `Unknown field ${unknown}.`;
+    const { id, name, redirectUris, scopes, accountStatus } = body;
+    if (fields.includes("id")) {
+      if (typeof id !== "string" || !OAUTH_CLIENT_NAME.test(id)) {
+        return "id must be 1-64 lowercase letters, digits or hyphens, starting with a letter or digit.";
+      }
+      if (API_KEY_SCOPES.some((scope) => scope.split(":")[0].toLowerCase() === id)) {
+        return `id ${id} is taken by the API key scopes.`;
+      }
+    }
+    if (
+      (fields.includes("id") || name !== undefined) &&
+      (typeof name !== "string" || !name.trim())
+    ) {
+      return "name must be a non-empty string.";
+    }
+    if (
+      redirectUris !== undefined &&
+      !(Array.isArray(redirectUris) && redirectUris.every(isRedirectUri))
+    ) {
+      return "redirectUris must be a list of https URLs, or http ones on localhost, 127.0.0.1 or [::1], without a fragment.";
+    }
+    if (scopes !== undefined && !isNameList(scopes)) {
+      return "scopes must be a list of distinct names of 1-64 lowercase letters, digits or hyphens each.";
+    }
+    if (accountStatus !== undefined && typeof accountStatus !== "boolean") {
+      return "accountStatus must be true or false.";
+    }
+  }
+
+  /** Takes `<id>:<scope>` for each of `scopes` off every account's API keys. */
+  private stripAppScopes(id: string, scopes: string[]) {
+    const gone = scopes.map((scope) => `${id}:${scope}`);
+    for (const keys of this.userApiKeys.values()) {
+      for (const key of keys) key.scopes = key.scopes.filter((scope) => !gone.includes(scope));
+    }
+  }
+
+  private createOauthClient(body: Record<string, unknown> | null) {
+    const refusal = this.refuseNonSuperuser();
+    if (refusal) return refusal;
+    const sent = body ?? {};
+    const problem = this.oauthClientProblem(sent, ["id", ...OAUTH_CLIENT_FIELDS]);
+    if (problem) return { status: 400, body: { error: problem } };
+    const id = sent.id as string;
+    if (this.oauthClients().some((client) => client.id === id)) {
+      return { status: 409, body: { error: `There is already an OAuth client with id ${id}.` } };
+    }
+    const client = this.hasOauthClient(id, {
+      name: (sent.name as string).trim(),
+      redirectUris: (sent.redirectUris as string[] | undefined) ?? [],
+      scopes: (sent.scopes as string[] | undefined) ?? [],
+      accountStatus: (sent.accountStatus as boolean | undefined) ?? false
+    });
+    return { status: 201, body: { client, secret: MOCK_OAUTH_CLIENT_SECRET } };
+  }
+
+  /** `PATCH` edits, `POST/secret` rotates and `DELETE` deletes a database client; the environment's answer 409. */
+  private changeOauthClient(action: string, id: string, body: Record<string, unknown> | null) {
+    const refusal = this.refuseNonSuperuser();
+    if (refusal) return refusal;
+    if (action === "POST") return undefined;
+    const client = this.oauthClients().find((each) => each.id === id);
+    if (!client) return OAUTH_CLIENT_NOT_FOUND;
+    if (client.source === "env") return OAUTH_CLIENT_READ_ONLY;
+    if (action === "POST/secret") {
+      return {
+        status: 200,
+        body: { secret: `${MOCK_OAUTH_CLIENT_SECRET}-${++this.oauthSecretRotations}` }
+      };
+    }
+    if (action === "DELETE") {
+      this.dbOauthClients.splice(this.dbOauthClients.indexOf(client), 1);
+      this.stripAppScopes(id, client.scopes);
+      return { status: 200, body: { message: "OAuth client deleted." } };
+    }
+    const sent = body ?? {};
+    const problem = Object.keys(sent).length
+      ? this.oauthClientProblem(sent, OAUTH_CLIENT_FIELDS)
+      : "Send at least one of name, redirectUris, scopes or accountStatus.";
+    if (problem) return { status: 400, body: { error: problem } };
+    const scopes = (sent.scopes as string[] | undefined) ?? client.scopes;
+    this.stripAppScopes(
+      id,
+      client.scopes.filter((scope) => !scopes.includes(scope))
+    );
+    Object.assign(client, {
+      ...sent,
+      ...(typeof sent.name === "string" && { name: sent.name.trim() }),
+      updatedAt: new Date(this.now()).toISOString()
+    });
+    return { status: 200, body: { client } };
+  }
+
   private removePendingRegistration(id: string) {
     const refusal = this.refuseNonSuperuser();
     if (refusal) return refusal;
@@ -4203,7 +4394,7 @@ export class MockApi {
     }
     if (
       clientId !== undefined &&
-      (typeof clientId !== "string" || !OAUTH_CLIENTS.some(({ id }) => id === clientId))
+      (typeof clientId !== "string" || !this.oauthClients().some(({ id }) => id === clientId))
     ) {
       return {
         status: 400,

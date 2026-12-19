@@ -7,7 +7,8 @@ export const AdminPaths = {
   pastes: "/admin/pastes",
   shortLinks: "/admin/short-links",
   uploads: "/admin/uploads",
-  system: "/admin/system"
+  system: "/admin/system",
+  oauthClients: "/admin/oauth-clients"
 } as const;
 
 /**
@@ -23,7 +24,8 @@ export const AdminRoutes = {
   pastes: "admin-pastes",
   shortLinks: "admin-short-links",
   uploads: "admin-uploads",
-  system: "admin-system"
+  system: "admin-system",
+  oauthClients: "admin-oauth-clients"
 } as const;
 
 /**
@@ -67,6 +69,13 @@ const SECTION_STOPS = [
     to: AdminPaths.system,
     status: "open",
     blurb: "Sign-ups waiting for their code, and clearing rate-limit lockouts."
+  },
+  {
+    id: "oauth-clients",
+    label: "OAuth clients",
+    to: AdminPaths.oauthClients,
+    status: "open",
+    blurb: "The apps that use vb2007.hu accounts: register, edit, rotate secrets or delete."
   }
 ] as const satisfies readonly Stop[];
 

@@ -816,6 +816,43 @@ export class Messages {
     static nothingCleared(target: string): string {
       return `Nothing was counting for ${target}, so there was nothing to clear.`;
     }
+    static readonly oauthClientsFailed: string = "Failed to load the OAuth clients";
+    static readonly createOauthClientFailed: string = "Failed to create the OAuth client";
+    static readonly updateOauthClientFailed: string = "Failed to save the OAuth client";
+    static readonly rotateOauthClientSecretFailed: string = "Failed to rotate the client secret";
+    static readonly deleteOauthClientFailed: string = "Failed to delete the OAuth client";
+    /** The id field's hint and its problem, like the API's check. */
+    static readonly oauthClientIdHint: string = `Up to ${Limits.OauthClient.nameMaxLength} lowercase letters, digits or hyphens, starting with a letter or digit. It can't be changed later.`;
+    static readonly oauthClientIdInvalid: string = `Use 1 to ${Limits.OauthClient.nameMaxLength} lowercase letters, digits or hyphens, starting with a letter or digit.`;
+    static oauthClientIdReserved(id: string): string {
+      return `${id} is taken by the API key scopes: pick another id.`;
+    }
+    static readonly oauthClientNameMissing: string = "Enter the name users see.";
+    static readonly oauthRedirectUrisHint: string =
+      "One per line, matched exactly: https, or http on localhost, 127.0.0.1 or [::1], without a #fragment. Leave it empty for a server-to-server client.";
+    static oauthRedirectUriInvalid(uri: string): string {
+      return `${uri} isn't https (or http on localhost, 127.0.0.1 or [::1]) without a #fragment.`;
+    }
+    static readonly oauthScopesHint: string = `Separated by spaces or new lines, up to ${Limits.OauthClient.nameMaxLength} lowercase letters, digits or hyphens each. A key holds each as <id>:<scope>.`;
+    static oauthScopeInvalid(scope: string): string {
+      return `${scope} isn't a scope name: use 1 to ${Limits.OauthClient.nameMaxLength} lowercase letters, digits or hyphens, starting with a letter or digit.`;
+    }
+    static oauthScopeRepeated(scope: string): string {
+      return `${scope} is listed twice.`;
+    }
+    /** Under the account status toggle. */
+    static readonly oauthAccountStatusHint: string =
+      "Lets the client look up any account's status. Only give it to a client whose secret lives on a production server.";
+    /** `scopes` are the app scopes an edit removes, as `<id>:<scope>`. */
+    static oauthScopesRemoved(scopes: string[]): string {
+      return `Saving removes ${scopes.join(", ")} from every API key that holds ${scopes.length === 1 ? "it" : "them"}.`;
+    }
+    static oauthClientSaved(name: string): string {
+      return `${name} is saved.`;
+    }
+    /** The secret panel's note, under the client's name. */
+    static readonly oauthClientSecretNote: string =
+      "Put it in the client's configuration, beside its id.";
     static readonly statsLoading: string = "Loading the site's totals…";
     static readonly statsFailed: string = "Failed to load the site's totals";
     static readonly mailBudgetLoading: string = "Loading today's mail…";

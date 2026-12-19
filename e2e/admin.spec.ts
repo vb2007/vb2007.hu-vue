@@ -19,7 +19,8 @@ test("the admin area stays hidden from everyone but the superuser", async ({ pag
     "/admin/pastes",
     "/admin/short-links",
     "/admin/uploads",
-    "/admin/system"
+    "/admin/system",
+    "/admin/oauth-clients"
   ]) {
     await page.goto(path);
     await expect(page.getByText("This page is only for the site's admin.")).toBeVisible();

@@ -164,6 +164,12 @@ export const routes: RouteRecordRaw[] = [
         name: AdminRoutes.system,
         meta: { title: sectionLabel("system") },
         component: () => import("../views/AdminSystemView.vue")
+      },
+      {
+        path: "oauth-clients",
+        name: AdminRoutes.oauthClients,
+        meta: { title: sectionLabel("oauth-clients") },
+        component: () => import("../views/AdminOauthClientsView.vue")
       }
     ]
   },

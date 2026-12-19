@@ -328,6 +328,7 @@ Keycaps that press.
 - **Disabled or blocked:** flat, on the well. A primary key keeps its ink, paler (58%), so it is still the page's darkest block.
 - **Loading:** a small spinner after the label. **Error:** the key turns red and shakes once.
 - **Delete** (`ConfirmDeleteButton.vue`): a ghost key that, once pressed, turns red and asks to confirm in place.
+- **Confirm panel** (Reset MFA, Suspend, an OAuth client's Rotate secret and Delete): where an action breaks something beyond the row, its key opens an inset strip panel that says what goes, with a red submit key and a ghost Cancel; Escape closes it.
 
 ### Unit panel (`StationBoard.vue`, `.unit` and `.unit__head`)
 
@@ -369,6 +370,8 @@ An API key's scopes as a grid: one area a line, Read and Write in two 3rem colum
 A row is a name, an LED state, a soft-ink note and one key, with a hairline above it. What the key opens takes the full row and drops in.
 
 **The Opener Rule.** A row's opener is a secondary key. The form it opens carries the primary key, with a ghost Cancel beside it.
+
+A secret the API shows once (an API key's token, an OAuth client's secret) gets `ApiKeyTokenPanel.vue` at the top of its board: a strip panel with the value in a well, a red "won't be shown again" line, Copy and "I've saved it". It takes the focus when it opens and stays until saved, whatever the list below does.
 
 ### Size editor (`AdminSizeEditor.vue`)
 

@@ -1,6 +1,7 @@
 import { HttpMethod } from "@/constants/http";
 import { defineEndpoint, type NoBody } from "@/scripts/api/endpoint";
 import type {
+  AdminOauthClientsResponse,
   AdminPasteListQuery,
   AdminPastesResponse,
   AdminShortUrlListQuery,
@@ -13,8 +14,12 @@ import type {
   AdminUserUpdateResponse,
   ClearRateLimitsBody,
   ClearRateLimitsResponse,
+  CreateOauthClientBody,
+  CreateOauthClientResponse,
   LogoutUserResponse,
   MailBudgetResponse,
+  OauthClientResponse,
+  OauthClientSecretResponse,
   PendingRegistrationListQuery,
   PendingRegistrationsResponse,
   RenameUserBody,
@@ -24,6 +29,7 @@ import type {
   SetUploadMaxFileSizeBody,
   SetUploadQuotaBody,
   SuspensionResponse,
+  UpdateOauthClientBody,
   UpdateSettingsBody,
   UpdateSettingsResponse
 } from "@/types/api/admin";
@@ -673,6 +679,45 @@ export class Endpoints {
     static readonly mailBudget = defineEndpoint<undefined, MailBudgetResponse>()({
       method: HttpMethod.Get,
       path: "/admin/mail-budget",
+      credentials: true
+    });
+    /** The OAuth clients (vb2007/vb2007.hu-api#650), sorted by id; `env` ones are read-only. */
+    static readonly oauthClients = defineEndpoint<undefined, AdminOauthClientsResponse>()({
+      method: HttpMethod.Get,
+      path: "/admin/oauth-clients",
+      credentials: true
+    });
+    /** Registers a client: `400` for a refused field, `409` for a taken id. */
+    static readonly createOauthClient = defineEndpoint<
+      CreateOauthClientBody,
+      CreateOauthClientResponse
+    >()({
+      method: HttpMethod.Post,
+      path: "/admin/oauth-clients",
+      credentials: true
+    });
+    /** Removed scopes are stripped from API keys too; `409` for an `env` client. */
+    static readonly updateOauthClient = defineEndpoint<
+      UpdateOauthClientBody,
+      OauthClientResponse
+    >()({
+      method: HttpMethod.Patch,
+      path: "/admin/oauth-clients/:id",
+      credentials: true
+    });
+    /** A new secret; the old one stops working at once. `409` for an `env` client. */
+    static readonly rotateOauthClientSecret = defineEndpoint<
+      undefined,
+      OauthClientSecretResponse
+    >()({
+      method: HttpMethod.Post,
+      path: "/admin/oauth-clients/:id/secret",
+      credentials: true
+    });
+    /** Deletes it with its pending codes and tokens, and its app scopes from API keys. */
+    static readonly deleteOauthClient = defineEndpoint<undefined, MessageResponse>()({
+      method: HttpMethod.Delete,
+      path: "/admin/oauth-clients/:id",
       credentials: true
     });
   };
