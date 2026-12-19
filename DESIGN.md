@@ -276,7 +276,7 @@ A single green family carries the whole interface, from the near-black chrome to
 
 A page is a sticky bar, one centred column and a footer. Spacing is a 4px scale used in rem (`sp-1` 0.25rem to `sp-8` 4rem); a panel's parts are 1rem apart, panels 1.25rem from each other, and a workspace's columns 1.75rem.
 
-- **Page widths** (`PageSection.vue`): wide 82rem (lists, workspaces, admin), medium 62rem, narrow 32rem (login, register, single forms). The gutter is `clamp(1rem, 3vw, 2rem)`.
+- **Page widths** (`PageSection.vue`): wide 82rem (lists, workspaces, admin), medium 62rem (the admin overview and OAuth clients, one board each), narrow 32rem (login, register, single forms). The gutter is `clamp(1rem, 3vw, 2rem)`.
 - **The bar** (`AppNavbar.vue`): sticky, 3.5rem tall, as wide as the wide page. Below 60rem its keys fold into a drawer that drops from under the bar, where each key is 2.75rem tall and a group opens in place.
 - **Home** (`HomeWorkbench.vue`): one centred card. It is 42rem wide for Shorten, 50rem for Upload and 72rem for Paste, and travels between the sizes when the switch changes. Its controls are a size larger than on the tool pages. Paste's text area is most of a phone's screen; from 62rem it takes the height the bar, the card and the footer leave. Upload's dropzone has 2.5rem of padding above and below; from 62rem a short window takes some of it back, down to 0.5rem. Both keep the footer in view, as Shorten does. From 62rem, a window up to 45rem tall (a maximised laptop browser) also gives the card the room around it: the gaps under the bar and above the footer shrink to `--sp-4`, and the head's padding slims, so both cards fit down to 40rem. Above 40rem the gap under the bar takes back half of the extra height, meeting its usual size at 45rem; the footer's gap stays at `--sp-4`, and any height left over sits above the footer.
 - **Tool pages**: from 62rem a workspace of two columns, the composer beside its list, with the composer sticky. The list is the wider column for Shorten and Upload, the composer for Pastebin. Below 62rem they stack, composer first.
@@ -328,6 +328,7 @@ Keycaps that press.
 - **Disabled or blocked:** flat, on the well. A primary key keeps its ink, paler (58%), so it is still the page's darkest block.
 - **Loading:** a small spinner after the label. **Error:** the key turns red and shakes once.
 - **Delete** (`ConfirmDeleteButton.vue`): a ghost key that, once pressed, turns red and asks to confirm in place.
+- **Confirm panel** (Reset MFA, Suspend, an OAuth client's Rotate secret and Delete): where an action breaks something beyond the row, its key opens an inset strip panel that says what goes, with a red submit key and a ghost Cancel; Escape closes it.
 
 ### Unit panel (`StationBoard.vue`, `.unit` and `.unit__head`)
 
@@ -369,6 +370,8 @@ An API key's scopes as a grid: one area a line, Read and Write in two 3rem colum
 A row is a name, an LED state, a soft-ink note and one key, with a hairline above it. What the key opens takes the full row and drops in.
 
 **The Opener Rule.** A row's opener is a secondary key. The form it opens carries the primary key, with a ghost Cancel beside it.
+
+A secret the API shows once (an API key's token, an OAuth client's secret) gets `ApiKeyTokenPanel.vue` at the top of its board: a strip panel with the value in a well, a red "won't be shown again" line, Copy and "I've saved it". It takes the focus when it opens and stays until saved, whatever the list below does.
 
 ### Size editor (`AdminSizeEditor.vue`)
 

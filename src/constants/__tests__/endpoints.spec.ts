@@ -90,7 +90,12 @@ describe("Endpoints", () => {
     [Endpoints.Admin.clearRateLimits, "DELETE", "/admin/rate-limits", true],
     [Endpoints.Admin.stats, "GET", "/admin/stats", true],
     [Endpoints.Admin.updateSettings, "PATCH", "/admin/settings", true],
-    [Endpoints.Admin.mailBudget, "GET", "/admin/mail-budget", true]
+    [Endpoints.Admin.mailBudget, "GET", "/admin/mail-budget", true],
+    [Endpoints.Admin.oauthClients, "GET", "/admin/oauth-clients", true],
+    [Endpoints.Admin.createOauthClient, "POST", "/admin/oauth-clients", true],
+    [Endpoints.Admin.updateOauthClient, "PATCH", "/admin/oauth-clients/:id", true],
+    [Endpoints.Admin.rotateOauthClientSecret, "POST", "/admin/oauth-clients/:id/secret", true],
+    [Endpoints.Admin.deleteOauthClient, "DELETE", "/admin/oauth-clients/:id", true]
   ])("declares %o", (endpoint, method, path, credentials) => {
     expect(endpoint).toMatchObject({ method, path, credentials });
   });

@@ -340,3 +340,56 @@ export interface MailBudgetResponse {
   /** The next UTC midnight, when `sentToday` starts again from 0. */
   resetsAt: string;
 }
+
+/**
+ * Where an OAuth client is registered (vb2007/vb2007.hu-api#650): `database` ones are managed here,
+ * `env` ones come from the API's environment and are read-only (`409` to every change).
+ */
+export type OauthClientSource = "database" | "env";
+
+/**
+ * An OAuth client as the admin routes answer it: never its secret or hash. Unlike the public
+ * `OauthClient`, its `scopes` are bare names (`submit`); a key holds them as `<id>:<scope>`.
+ */
+export interface AdminOauthClient {
+  id: string;
+  name: string;
+  /** Matched exactly by the authorization flow. May be empty, for a server-to-server client. */
+  redirectUris: string[];
+  scopes: string[];
+  /** Whether it may look up any account's status. */
+  accountStatus: boolean;
+  source: OauthClientSource;
+  /** `null` for an `env` client. */
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** `GET /admin/oauth-clients`, sorted by id. */
+export interface AdminOauthClientsResponse {
+  clients: AdminOauthClient[];
+}
+
+/** `PATCH /admin/oauth-clients/:id`: any of these, never an empty body (`400`). */
+export type UpdateOauthClientBody = Partial<
+  Pick<AdminOauthClient, "name" | "redirectUris" | "scopes" | "accountStatus">
+>;
+
+/** `POST /admin/oauth-clients`: `409` when the id is taken. */
+export interface CreateOauthClientBody extends UpdateOauthClientBody {
+  id: string;
+  name: string;
+}
+
+/** `PATCH /admin/oauth-clients/:id`. */
+export interface OauthClientResponse {
+  client: AdminOauthClient;
+}
+
+/** `POST /admin/oauth-clients/:id/secret`: a new secret, the only time the API shows it. */
+export interface OauthClientSecretResponse {
+  secret: string;
+}
+
+/** `POST /admin/oauth-clients`: the client with its secret, shown this once. */
+export interface CreateOauthClientResponse extends OauthClientResponse, OauthClientSecretResponse {}
