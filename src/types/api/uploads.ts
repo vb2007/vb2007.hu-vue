@@ -76,6 +76,21 @@ export interface UploadFileFields {
   file: File;
 }
 
+/**
+ * `POST /upload/chunked`'s answer (vb2007/vb2007.hu-api#641), with the session in `Location`. Its
+ * last `PATCH` answers like `POST /upload`.
+ */
+export interface ChunkedUploadCreated {
+  id: string;
+}
+
+/** What `POST /upload/chunked` reads from `Upload-Metadata`, each value base64-encoded by tus. */
+export interface ChunkedUploadMetadata {
+  [key: string]: string;
+  filename: string;
+  visibility: UploadVisibility;
+}
+
 /** `PATCH /upload/:id`: either or both. */
 export interface UpdateUploadBody {
   originalFileName?: string;

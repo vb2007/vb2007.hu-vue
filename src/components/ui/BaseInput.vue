@@ -7,6 +7,11 @@ const props = defineProps<{
   placeholder?: string;
   autocomplete?: string;
   autocapitalize?: string;
+  /**
+   * On the input itself: an attribute would land on the wrapper, which inputs no longer inherit.
+   * The attribute's own values, since a boolean prop left out would turn into `false`.
+   */
+  spellcheck?: "true" | "false";
   hint?: string;
   error?: string;
   required?: boolean;
@@ -43,6 +48,7 @@ const describedBy = computed(() => {
       :placeholder="placeholder"
       :autocomplete="autocomplete"
       :autocapitalize="autocapitalize"
+      :spellcheck="spellcheck"
       :inputmode="inputmode"
       :maxlength="maxlength"
       :required="required"

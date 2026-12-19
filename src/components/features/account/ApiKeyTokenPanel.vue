@@ -11,7 +11,7 @@ import { apiUrl } from "@/scripts/api/client";
 import AppIcon from "@/components/ui/AppIcon.vue";
 import BaseButton from "@/components/ui/BaseButton.vue";
 
-defineProps<{
+const props = defineProps<{
   /** The key's name, and the API's message about it. */
   name: string;
   message: string;
@@ -20,6 +20,9 @@ defineProps<{
   rotated?: boolean;
   /** The key that closes it, for a page that hands the token on in files. */
   doneLabel?: string;
+  /** Another one-time secret, e.g. an OAuth client's: its heading, and what it's called. */
+  heading?: string;
+  noun?: "token" | "secret";
 }>();
 const emit = defineEmits<{ done: [] }>();
 
@@ -27,6 +30,8 @@ const { copied, failed, copy } = useClipboard();
 const title = useTemplateRef("title");
 const titleId = useId();
 /** How to use it, with a placeholder: the token itself shows once, above. */
+const noun = props.noun ?? "token";
+const Noun = noun === "token" ? "Token" : "Secret";
 const usage = `curl -H "Authorization: Bearer vbk_…" ${apiUrl(Endpoints.User.get)}`;
 onMounted(() => title.value?.focus());
 </script>
@@ -34,7 +39,7 @@ onMounted(() => title.value?.focus());
 <template>
   <section class="token" :aria-labelledby="titleId">
     <h2 :id="titleId" ref="title" class="token__title" tabindex="-1">
-      {{ rotated ? `New token for ${name}` : "Your new API key" }}
+      {{ heading ?? (rotated ? `New token for ${name}` : "Your new API key") }}
     </h2>
     <p class="token__note">
       <strong class="token__name">{{ name }}</strong>: {{ message }}
@@ -44,7 +49,7 @@ onMounted(() => title.value?.focus());
       Copy it now: it won't be shown again.
     </p>
     <p class="token__value">
-      <span class="visually-hidden">Token: </span><span class="token__text">{{ token }}</span>
+      <span class="visually-hidden">{{ Noun }}: </span><span class="token__text">{{ token }}</span>
     </p>
     <!-- How to use it; a page that hands the token on some other way says so here instead. -->
     <slot>
@@ -57,12 +62,12 @@ onMounted(() => title.value?.focus());
     <div class="token__actions">
       <BaseButton size="sm" variant="secondary" @click="copy(token)">
         <AppIcon :name="copied ? 'check' : 'copy'" :size="16" />
-        {{ copied ? "Copied" : "Copy token" }}
+        {{ copied ? "Copied" : `Copy ${noun}` }}
       </BaseButton>
       <BaseButton size="sm" @click="emit('done')">{{ doneLabel ?? "I've saved it" }}</BaseButton>
     </div>
     <p class="visually-hidden" role="status">
-      {{ copied ? "Token copied." : failed ? "Couldn't copy: select the token instead." : "" }}
+      {{ copied ? `${Noun} copied.` : failed ? `Couldn't copy: select the ${noun} instead.` : "" }}
     </p>
   </section>
 </template>

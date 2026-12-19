@@ -105,12 +105,22 @@ const FINGERPRINTS: Record<string, RegExp[]> = {
   yaml: [/^[\w-]+:\s*\n\s+[\w-]+:/m, /^\s*- [\w-]+:/m]
 };
 const FINGERPRINT_BONUS = 5;
+/**
+ * highlight.js's relevance grows with length, so past this it says how many of a grammar's tokens
+ * a long paste repeats, not which language it is: highlight.js 11.13's CSS accepts most code and
+ * scores every number. Above it, the fingerprints decide.
+ */
+const MAX_RELEVANCE = 20;
 
-/** highlight.js's relevance for a language (0 when the paste breaks its grammar), plus fingerprints. */
+/**
+ * highlight.js's relevance for a language (0 when the paste breaks its grammar, at most
+ * MAX_RELEVANCE), plus fingerprints.
+ */
 const scoreAs = (text: string, sample: string, language: string) => {
   const result = hljs.highlight(sample, { language, ignoreIllegals: false });
   const fingerprints = (FINGERPRINTS[language] ?? []).filter((pattern) => pattern.test(text));
-  return (result.illegal ? 0 : result.relevance) + fingerprints.length * FINGERPRINT_BONUS;
+  const relevance = result.illegal ? 0 : Math.min(result.relevance, MAX_RELEVANCE);
+  return relevance + fingerprints.length * FINGERPRINT_BONUS;
 };
 
 /** The likely language of a paste, as one of PASTE_LANGUAGES' ids. */

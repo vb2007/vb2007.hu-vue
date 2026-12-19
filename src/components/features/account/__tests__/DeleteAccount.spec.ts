@@ -125,8 +125,7 @@ describe("DeleteAccount", () => {
     expect(wrapper.find("label").text()).toBe("Username");
     expect(wrapper.find(".field__hint").text()).toBe("Type “me” to confirm.");
     expect(input.attributes("autocapitalize")).toBe("off");
-    // The field's wrapper takes it, and the input inherits it.
-    expect(wrapper.find(".field").attributes("spellcheck")).toBe("false");
+    expect(input.attributes("spellcheck")).toBe("false");
 
     await input.setValue("Me");
     expect(deleteKey(wrapper).attributes("aria-disabled")).toBe("true");

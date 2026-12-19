@@ -166,6 +166,7 @@ describe("router", () => {
     ["/admin/short-links", "Short links · vb2007.hu"],
     ["/admin/uploads", "Uploads · vb2007.hu"],
     ["/admin/system", "System · vb2007.hu"],
+    ["/admin/oauth-clients", "OAuth clients · vb2007.hu"],
     ["/r/abc123", "Short link · vb2007.hu"],
     ["/r/abc123/preview", "Short link preview · vb2007.hu"],
     ["/account", "Account · vb2007.hu"],

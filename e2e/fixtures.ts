@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
-import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { test as base, expect, type Page, type Request, type Route } from "@playwright/test";
 
 /**
  * Stand-in for the vb2007.hu API. Every request that doesn't go to the preview server is routed
@@ -17,7 +17,8 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  * routes, `GET /user`'s `isSuperuser`, deleting or changing anyone's paste or short link), so logging in there opens the admin page;
  * its overview counts `GET /admin/stats` from the mock's own admin list, pastes, short links and uploads (`api.statsFail()` makes it a bare 502),
  * and its upload settings are the ones `PATCH /admin/settings` stored (`api.settings`), else the API's env defaults, which every account without its own
- * quota or file size limit goes by (the admin rows, `GET /uploads/usage`, `POST /upload`),
+ * quota or file size limit goes by (the admin rows, `GET /uploads/usage`, `POST /upload`, the tus routes of `POST /upload/chunked`, whose
+ * unfinished sessions are `api.chunkedUploads`),
  * and `GET /admin/mail-budget` reports `api.sentMailToday(n)` mails (0 by default) of the API's default 250; `{ githubLinked: true }` links GitHub as @e2e-octocat, and `{ password: false }` makes it a GitHub-only account.
  * A password account's password is `api.password`: `MOCK_PASSWORD` until it's set or changed.
  * `PATCH /user/email` checks it too. It doesn't change the address: it "mails" `MOCK_EMAIL_CODE` to the new one and
@@ -125,6 +126,10 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  * answers that one's file with a 500 instead.
  * `GET /oauth/clients/:clientId` (public) answers every client of `OAUTH_CLIENTS` (`spotdl`, named "spotdl-web", with `spotdl:submit`,
  * and `no-redirects`, which users can't sign in to) and 404 for any other id; `POST /user/api-keys` takes their app scopes next to the built-in ones.
+ * Those two are the environment's, read-only; the superuser manages the database's own clients (vb2007/vb2007.hu-api#650) through `/admin/oauth-clients`,
+ * which lists both sorted by id (a database client hides the environment's of the same id until it's deleted), and `api.hasOauthClient(...)` arranges one. A database client is a registered client like the others: the lookup,
+ * the authorize page, app scopes and rate-limit clearing all take it. Creating answers `MOCK_OAUTH_CLIENT_SECRET`, rotating `MOCK_OAUTH_CLIENT_SECRET`
+ * with the rotation's count appended; deleting a client, or removing scopes from it, strips its `<id>:<scope>` app scopes from every API key.
  * `api.hasMfaTotp()` turns an authenticator app on instead (vb2007/vb2007.hu-api#447): `POST /auth/mfa/verify` then takes `{ method: "totp", code: MOCK_TOTP_CODE }`, nothing mailed.
  * `POST /user/mfa/totp` (confirmed like the e-mail toggle) answers `MOCK_TOTP_SECRET`, which `POST /user/mfa/totp/confirm` turns on with `MOCK_TOTP_CODE` within 5 tries
  * (vb2007/vb2007.hu-api#494: a wrong code answers `attemptsLeft`, a setup that's gone `reason`, and `api.endsTotpSetup(how)` ends one); `DELETE /user/mfa/totp` turns it off.
@@ -245,7 +250,22 @@ export interface MockListedUser extends Omit<MockAdminUser, "isSuperuser" | "upl
 }
 
 /** `newSession` sets a fresh `__Host-VB-AUTH` cookie and retires the previous one. */
-type MockResponse = { status: number; body?: unknown; location?: string; newSession?: boolean };
+type MockResponse = {
+  status: number;
+  body?: unknown;
+  location?: string;
+  newSession?: boolean;
+  /** Headers besides the CORS ones, e.g. a tus session's `Location` and `Upload-Offset`. */
+  headers?: Record<string, string>;
+};
+
+/** A tus session of `POST /upload/chunked` (vb2007/vb2007.hu-api#641): the bytes so far, not the data. */
+type MockChunkedUpload = {
+  fileName: string;
+  visibility: MockUpload["visibility"];
+  length: number;
+  offset: number;
+};
 
 /**
  * The API's 429s once its password checks or its mail sends are limited. Like every rate limiter's,
@@ -296,6 +316,45 @@ const OAUTH_CLIENTS = [
   },
   { id: "no-redirects", name: "No redirects", redirectUris: [] as string[], scopes: ["read"] }
 ];
+/** A database OAuth client as the admin routes answer it (vb2007/vb2007.hu-api#650): never its secret. */
+export interface MockOauthClient {
+  id: string;
+  name: string;
+  redirectUris: string[];
+  scopes: string[];
+  accountStatus: boolean;
+  source: "database" | "env";
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+/** The secret `POST /admin/oauth-clients` answers, in place of the API's random one. */
+export const MOCK_OAUTH_CLIENT_SECRET = "e2e-oauth-client-secret";
+/** The API's checks of an OAuth client's fields (vb2007/vb2007.hu-api#651), in its wording. */
+const OAUTH_CLIENT_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const OAUTH_CLIENT_FIELDS = ["name", "redirectUris", "scopes", "accountStatus"];
+const OAUTH_CLIENT_NOT_FOUND: MockResponse = {
+  status: 404,
+  body: { error: "There is no such OAuth client." }
+};
+const OAUTH_CLIENT_READ_ONLY: MockResponse = {
+  status: 409,
+  body: {
+    error:
+      "This client comes from OAUTH_CLIENTS and can't be changed here: edit the variable and restart the API."
+  }
+};
+const isRedirectUri = (value: unknown) => {
+  if (typeof value !== "string" || !URL.canParse(value) || value.includes("#")) return false;
+  const { protocol, hostname } = new URL(value);
+  return (
+    protocol === "https:" ||
+    (protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
+  );
+};
+const isNameList = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every((item) => typeof item === "string" && OAUTH_CLIENT_NAME.test(item)) &&
+  new Set(value).size === value.length;
 /** The code every approval the mock answers carries, in place of the API's random one. */
 export const MOCK_OAUTH_CODE = "e2e-oauth-code";
 /** The API's `Responses.OAuth.invalidAuthorizeRequest`. */
@@ -762,9 +821,6 @@ const API_KEY_SCOPES = [
   "admin:read",
   "admin:write"
 ];
-const APP_SCOPES = OAUTH_CLIENTS.flatMap(({ id, scopes }) =>
-  scopes.map((scope) => `${id}:${scope}`)
-);
 const API_KEY_NOT_FOUND: MockResponse = {
   status: 404,
   body: { error: "There is no such API key on this account." }
@@ -843,6 +899,9 @@ export class MockApi {
   readonly settings: MockSettings = { defaultUploadQuotaBytes: null, maxFileSizeBytes: null };
   /** The API's `UPLOADS_PER_ACCOUNT`; `uploadCapIs` lowers it so a spec can reach it. */
   private maxUploads = 10000;
+  /** Unfinished `POST /upload/chunked` sessions, by id. */
+  readonly chunkedUploads = new Map<string, MockChunkedUpload>();
+  private chunkedCount = 0;
   /** Accounts the admin page lists, oldest first. */
   readonly users: MockListedUser[] = [];
   /** The upload usage `hasUser(..., { usedBytes, count })` arranged in place of the uploads an account owns. */
@@ -860,6 +919,10 @@ export class MockApi {
   private readonly userPendingEmails = new Map<string, string>();
   /** Sign-ups the admin's System page lists (see `hasPendingRegistration`). */
   readonly adminPendingRegistrations: { id: string; email: string; expiresAt: string }[] = [];
+  /** The database's OAuth clients (see `hasOauthClient`), beside the environment's `OAUTH_CLIENTS`. */
+  readonly dbOauthClients: MockOauthClient[] = [];
+  /** How many secrets the admin routes rotated, for each rotation's own secret. */
+  private oauthSecretRotations = 0;
   /** Rate limiters counting for a key (see `countsRateLimit`). */
   private rateLimitCounts: (RateLimitKey & { name: MockRateLimiter })[] = [];
   /** What `PATCH /user/password` checks the current password against, and changes. */
@@ -1130,6 +1193,46 @@ export class MockApi {
         ...(githubLogin && { githubId: `gh-${user.username}`, githubLogin })
       });
     }
+  }
+
+  /** Registers a database OAuth client, as the superuser's `POST /admin/oauth-clients` would. */
+  hasOauthClient(id: string, client: Partial<Omit<MockOauthClient, "id" | "source">> = {}) {
+    const createdAt = new Date(this.now()).toISOString();
+    const stored: MockOauthClient = {
+      id,
+      name: id,
+      redirectUris: [],
+      scopes: [],
+      accountStatus: false,
+      createdAt,
+      updatedAt: createdAt,
+      ...client,
+      source: "database"
+    };
+    this.dbOauthClients.push(stored);
+    return stored;
+  }
+
+  /**
+   * Every registered client, sorted by id: the database's, and the environment's read-only ones whose id no
+   * database client has (the API's database wins while its client exists).
+   */
+  private oauthClients(): MockOauthClient[] {
+    const fromEnv = OAUTH_CLIENTS.filter(
+      ({ id }) => !this.dbOauthClients.some((client) => client.id === id)
+    ).map((client) => ({
+      ...client,
+      accountStatus: false,
+      source: "env" as const,
+      createdAt: null,
+      updatedAt: null
+    }));
+    return [...fromEnv, ...this.dbOauthClients].sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  /** The app scopes a key can hold: every client's `<id>:<scope>`. */
+  private appScopes() {
+    return this.oauthClients().flatMap(({ id, scopes }) => scopes.map((scope) => `${id}:${scope}`));
   }
 
   /** Lists a sign-up waiting for its code on the admin's System page, until its time (on the mock's clock) passes. */
@@ -1503,7 +1606,7 @@ export class MockApi {
 
   /** The API's `getOauthClient`: every registered client, also one without redirect URIs. */
   private oauthClient(id: string): MockResponse {
-    const client = OAUTH_CLIENTS.find((each) => each.id === id);
+    const client = this.oauthClients().find((each) => each.id === id);
     return client
       ? {
           status: 200,
@@ -1533,7 +1636,7 @@ export class MockApi {
         }
       };
     }
-    const client = OAUTH_CLIENTS.find((each) => each.id === sent.client_id);
+    const client = this.oauthClients().find((each) => each.id === sent.client_id);
     if (!client) {
       return { status: 400, body: { error: "client_id isn't a registered OAuth client." } };
     }
@@ -1638,8 +1741,11 @@ export class MockApi {
     const headers = {
       "Access-Control-Allow-Origin": appOrigin,
       "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+      "Access-Control-Allow-Headers":
+        "Content-Type, Tus-Resumable, Upload-Length, Upload-Metadata, Upload-Offset",
+      "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+      // The API's `exposedHeaders`, which tus clients read.
+      "Access-Control-Expose-Headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable"
     };
     if (request.method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers });
@@ -1676,14 +1782,16 @@ export class MockApi {
     const response: MockResponse | undefined =
       staleSession && !PUBLIC_ROUTES.some((route) => route.test(endpoint))
         ? NOT_LOGGED_IN
-        : contentType.startsWith("multipart/form-data")
-          ? this.receiveUpload(request.postDataBuffer(), contentType)
-          : this.respond(
-              endpoint,
-              request.postDataJSON(),
-              url.searchParams,
-              staleSession ? null : this.user
-            );
+        : /^\/upload\/chunked(\/|$)/.test(url.pathname)
+          ? await this.receiveChunked(request, url.pathname, contentType)
+          : contentType.startsWith("multipart/form-data")
+            ? this.receiveUpload(request.postDataBuffer(), contentType)
+            : this.respond(
+                endpoint,
+                request.postDataJSON(),
+                url.searchParams,
+                staleSession ? null : this.user
+              );
     if (!response) {
       this.unhandled.push(`${request.method()} ${request.url()}`);
       return route.abort();
@@ -1698,6 +1806,15 @@ export class MockApi {
         status: response.status,
         headers: { ...headers, "Set-Cookie": sessionCookie },
         json: response.body ?? {}
+      });
+    }
+    if (response.headers) {
+      // A tus answer: `HEAD` and `204` carry no body.
+      const bodyless = request.method() === "HEAD" || response.status === 204;
+      return route.fulfill({
+        status: response.status,
+        headers: { ...headers, ...response.headers },
+        ...(bodyless ? { body: "" } : { json: response.body ?? {} })
       });
     }
     return route.fulfill({ status: response.status, headers, json: response.body ?? {} });
@@ -1818,6 +1935,17 @@ export class MockApi {
         ? this.renamePasskey(id, body?.name)
         : this.deletePasskey(id, body?.password);
     }
+    const oauthClientAdminRoute = endpoint.match(
+      /^(PATCH|DELETE|POST) \/admin\/oauth-clients\/([^/]+?)(\/secret)?$/
+    );
+    if (oauthClientAdminRoute) {
+      const [, method, id, secret] = oauthClientAdminRoute;
+      return this.changeOauthClient(
+        `${method}${secret ?? ""}`,
+        decodeURIComponent(id),
+        body as Record<string, unknown> | null
+      );
+    }
     const pendingRoute = endpoint.match(/^DELETE \/admin\/pending-registrations\/([^/]+)$/);
     if (pendingRoute) {
       return this.removePendingRegistration(decodeURIComponent(pendingRoute[1]));
@@ -1854,6 +1982,10 @@ export class MockApi {
         return this.updateSettings(body);
       case "GET /admin/mail-budget":
         return this.mailBudget();
+      case "GET /admin/oauth-clients":
+        return this.refuseNonSuperuser() ?? { status: 200, body: { clients: this.oauthClients() } };
+      case "POST /admin/oauth-clients":
+        return this.createOauthClient(body as Record<string, unknown> | null);
       case "GET /uploads":
         return this.listUploads(query, this.user?.username);
       case "GET /admin/uploads":
@@ -2684,7 +2816,7 @@ export class MockApi {
       !Array.isArray(scopes) ||
       !scopes.length ||
       new Set(scopes).size !== scopes.length ||
-      !scopes.every((scope) => API_KEY_SCOPES.includes(scope) || APP_SCOPES.includes(scope))
+      !scopes.every((scope) => API_KEY_SCOPES.includes(scope) || this.appScopes().includes(scope))
     ) {
       return {
         status: 400,
@@ -3585,6 +3717,201 @@ export class MockApi {
     };
   }
 
+  /**
+   * The tus routes of vb2007/vb2007.hu-api#641: `POST /upload/chunked` checks `Tus-Resumable`, `Upload-Length`, the
+   * name and visibility in `Upload-Metadata`, the file size limit, the 5 unfinished sessions and the upload limits; then
+   * `HEAD`, `PATCH` and `DELETE /upload/chunked/:id` on the user's own session. The last `PATCH` goes through the same
+   * checks as `POST /upload`'s file and answers `201` like it. Unlike the API, the record gets its own id and `HEAD` on a
+   * finished session answers 404. A chunk's size is its body's, else its Content-Length.
+   */
+  private async receiveChunked(
+    request: Request,
+    path: string,
+    contentType: string
+  ): Promise<MockResponse | undefined> {
+    if (!this.user) return NOT_LOGGED_IN;
+    const tus = { "Tus-Resumable": "1.0.0" };
+    if ((await request.headerValue("tus-resumable")) !== "1.0.0") {
+      return { status: 412, headers: tus, body: { error: "Tus-Resumable must be 1.0.0." } };
+    }
+    const method = request.method();
+    const byteCount = (value: string | null) =>
+      value !== null && /^\d{1,16}$/.test(value) ? Number(value) : undefined;
+
+    if (path === "/upload/chunked") {
+      if (method !== "POST") return undefined;
+      const length = byteCount(await request.headerValue("upload-length"));
+      if (!length) {
+        return {
+          status: 400,
+          headers: tus,
+          body: { error: "Upload-Length must be a whole number of bytes from 1." }
+        };
+      }
+      const metadata = new Map(
+        ((await request.headerValue("upload-metadata")) ?? "")
+          .split(",")
+          .filter(Boolean)
+          .map((pair) => {
+            const [key, value = ""] = pair.trim().split(" ");
+            return [key, Buffer.from(value, "base64").toString("utf8")] as const;
+          })
+      );
+      const fileName = metadata.get("filename")?.trim() ?? "";
+      if (!fileName || fileName.length > 255 || /[/\\\u0000-\u001f\u007f]/.test(fileName)) {
+        return {
+          status: 400,
+          headers: tus,
+          body: {
+            error: "File names must be 1–255 characters, without slashes or control characters."
+          }
+        };
+      }
+      const visibility = metadata.get("visibility") ?? "private";
+      if (visibility !== "public" && visibility !== "private") {
+        return {
+          status: 400,
+          headers: tus,
+          body: { error: "Visibility must be public or private." }
+        };
+      }
+      const maxFileSizeBytes = this.maxFileSizeBytes();
+      if (length > maxFileSizeBytes) {
+        const limit =
+          maxFileSizeBytes % MB === 0 ? `${maxFileSizeBytes / MB} MB` : `${maxFileSizeBytes} byte`;
+        return {
+          status: 413,
+          headers: tus,
+          body: { error: `The upload is larger than the ${limit} file size limit allows.` }
+        };
+      }
+      if (this.chunkedUploads.size >= 5) {
+        return {
+          status: 409,
+          headers: tus,
+          body: {
+            error:
+              "An account can have at most 5 unfinished chunked uploads: finish or delete one first."
+          }
+        };
+      }
+      if (this.uploads.length + 1 > this.maxUploads) {
+        return {
+          status: 409,
+          headers: tus,
+          body: {
+            error: `An account can have at most ${this.maxUploads} uploads: delete one first.`
+          }
+        };
+      }
+      if (this.usedBytes() + length > this.uploadQuotaBytes()) {
+        return {
+          status: 413,
+          headers: tus,
+          body: { error: "This upload would go over your storage quota." }
+        };
+      }
+      const id = (++this.chunkedCount).toString(16).padStart(24, "c");
+      this.chunkedUploads.set(id, { fileName, visibility, length, offset: 0 });
+      return {
+        status: 201,
+        headers: { ...tus, Location: `/upload/chunked/${id}`, "Upload-Offset": "0" },
+        body: { id }
+      };
+    }
+
+    const id = path.slice("/upload/chunked/".length);
+    const session = this.chunkedUploads.get(id);
+    const notFound = {
+      status: 404,
+      headers: tus,
+      body: { error: "There is no such chunked upload." }
+    } satisfies MockResponse;
+    if (method === "HEAD") {
+      if (!session) return notFound;
+      return {
+        status: 200,
+        headers: {
+          ...tus,
+          "Upload-Offset": String(session.offset),
+          "Upload-Length": String(session.length)
+        }
+      };
+    }
+    if (method === "DELETE") {
+      if (!session) return notFound;
+      this.chunkedUploads.delete(id);
+      return { status: 204, headers: tus };
+    }
+    if (method !== "PATCH") return undefined;
+    if (!session) return notFound;
+    if (contentType.split(";")[0].trim().toLowerCase() !== "application/offset+octet-stream") {
+      return {
+        status: 415,
+        headers: tus,
+        body: { error: "Chunks must be sent as application/offset+octet-stream." }
+      };
+    }
+    if (byteCount(await request.headerValue("upload-offset")) !== session.offset) {
+      return {
+        status: 409,
+        headers: tus,
+        body: {
+          error:
+            "Upload-Offset doesn't match the bytes received so far: send a HEAD request for the current offset."
+        }
+      };
+    }
+    const chunkBytes =
+      request.postDataBuffer()?.length ?? byteCount(await request.headerValue("content-length"));
+    if (chunkBytes === undefined) {
+      return { status: 411, headers: tus, body: { error: "A chunk needs a Content-Length." } };
+    }
+    if (chunkBytes > 64 * MB) {
+      return { status: 413, headers: tus, body: { error: "A chunk can be at most 64 MB." } };
+    }
+    if (session.offset + chunkBytes > session.length) {
+      return {
+        status: 413,
+        headers: tus,
+        body: { error: "The chunk goes past the Upload-Length of the chunked upload." }
+      };
+    }
+    session.offset += chunkBytes;
+    const offset = { ...tus, "Upload-Offset": String(session.offset) };
+    if (session.offset < session.length) return { status: 204, headers: offset };
+
+    // The last chunk: the session ends, and the file goes through `POST /upload`'s quota and type checks.
+    this.chunkedUploads.delete(id);
+    if (this.uploads.length + 1 > this.maxUploads) {
+      return {
+        status: 409,
+        headers: offset,
+        body: { error: `An account can have at most ${this.maxUploads} uploads: delete one first.` }
+      };
+    }
+    if (this.usedBytes() + session.length > this.uploadQuotaBytes()) {
+      return {
+        status: 413,
+        headers: offset,
+        body: { error: "This upload would go over your storage quota." }
+      };
+    }
+    const extension = session.fileName.slice(session.fileName.lastIndexOf(".")).toLowerCase();
+    if (!ALLOWED_TYPES.some((type) => type.extension === extension)) {
+      return { status: 415, headers: offset, body: { error: "This file type isn't supported." } };
+    }
+    const upload = this.hasUpload(session.fileName, {
+      fileSize: session.length,
+      visibility: session.visibility
+    });
+    return {
+      status: 201,
+      headers: offset,
+      body: { message: "File uploaded successfully.", upload: this.served(upload) }
+    };
+  }
+
   private editUpload(
     method: string,
     id: string,
@@ -4167,6 +4494,104 @@ export class MockApi {
     };
   }
 
+  /** The API's checks of a client's fields: an unknown field, then each given one in its order. */
+  private oauthClientProblem(body: Record<string, unknown>, fields: string[]): string | undefined {
+    const unknown = Object.keys(body).find((field) => !fields.includes(field));
+    if (unknown) return `Unknown field ${unknown}: send only ${fields.join(", ")}.`;
+    const { id, name, redirectUris, scopes, accountStatus } = body;
+    if (fields.includes("id")) {
+      if (typeof id !== "string" || !OAUTH_CLIENT_NAME.test(id)) {
+        return "id must be 1-64 lowercase letters, digits or hyphens, starting with a letter or digit.";
+      }
+      if (API_KEY_SCOPES.some((scope) => scope.split(":")[0].toLowerCase() === id)) {
+        return `id ${id} is taken by the API key scopes.`;
+      }
+    }
+    if (
+      (fields.includes("id") || name !== undefined) &&
+      (typeof name !== "string" || !name.trim())
+    ) {
+      return "name must be a non-empty string.";
+    }
+    if (
+      redirectUris !== undefined &&
+      !(Array.isArray(redirectUris) && redirectUris.every(isRedirectUri))
+    ) {
+      return "redirectUris must be a list of https URLs, or http ones on localhost, 127.0.0.1 or [::1], without a fragment.";
+    }
+    if (scopes !== undefined && !isNameList(scopes)) {
+      return "scopes must be a list of distinct names of 1-64 lowercase letters, digits or hyphens each, starting with a letter or digit.";
+    }
+    if (accountStatus !== undefined && typeof accountStatus !== "boolean") {
+      return "accountStatus must be true or false.";
+    }
+  }
+
+  /** Takes `<id>:<scope>` for each of `scopes` off every account's API keys. */
+  private stripAppScopes(id: string, scopes: string[]) {
+    const gone = scopes.map((scope) => `${id}:${scope}`);
+    for (const keys of this.userApiKeys.values()) {
+      for (const key of keys) key.scopes = key.scopes.filter((scope) => !gone.includes(scope));
+    }
+  }
+
+  private createOauthClient(body: Record<string, unknown> | null) {
+    const refusal = this.refuseNonSuperuser();
+    if (refusal) return refusal;
+    const sent = body ?? {};
+    const problem = this.oauthClientProblem(sent, ["id", ...OAUTH_CLIENT_FIELDS]);
+    if (problem) return { status: 400, body: { error: problem } };
+    const id = sent.id as string;
+    // Only another database client takes the id: one of the environment's is overridden while it exists.
+    if (this.dbOauthClients.some((client) => client.id === id)) {
+      return { status: 409, body: { error: "An OAuth client with this id already exists." } };
+    }
+    const client = this.hasOauthClient(id, {
+      name: (sent.name as string).trim(),
+      redirectUris: (sent.redirectUris as string[] | undefined) ?? [],
+      scopes: (sent.scopes as string[] | undefined) ?? [],
+      accountStatus: (sent.accountStatus as boolean | undefined) ?? false
+    });
+    return { status: 201, body: { client, secret: MOCK_OAUTH_CLIENT_SECRET } };
+  }
+
+  /** `PATCH` edits, `POST/secret` rotates and `DELETE` deletes a database client; the environment's answer 409. */
+  private changeOauthClient(action: string, id: string, body: Record<string, unknown> | null) {
+    const refusal = this.refuseNonSuperuser();
+    if (refusal) return refusal;
+    if (action === "POST") return undefined;
+    const client = this.oauthClients().find((each) => each.id === id);
+    if (!client) return OAUTH_CLIENT_NOT_FOUND;
+    if (client.source === "env") return OAUTH_CLIENT_READ_ONLY;
+    if (action === "POST/secret") {
+      return {
+        status: 200,
+        body: { secret: `${MOCK_OAUTH_CLIENT_SECRET}-${++this.oauthSecretRotations}` }
+      };
+    }
+    if (action === "DELETE") {
+      this.dbOauthClients.splice(this.dbOauthClients.indexOf(client), 1);
+      this.stripAppScopes(id, client.scopes);
+      return { status: 200, body: { message: "OAuth client deleted successfully." } };
+    }
+    const sent = body ?? {};
+    const problem = Object.keys(sent).length
+      ? this.oauthClientProblem(sent, OAUTH_CLIENT_FIELDS)
+      : "Nothing to update: send name, redirectUris, scopes or accountStatus.";
+    if (problem) return { status: 400, body: { error: problem } };
+    const scopes = (sent.scopes as string[] | undefined) ?? client.scopes;
+    this.stripAppScopes(
+      id,
+      client.scopes.filter((scope) => !scopes.includes(scope))
+    );
+    Object.assign(client, {
+      ...sent,
+      ...(typeof sent.name === "string" && { name: sent.name.trim() }),
+      updatedAt: new Date(this.now()).toISOString()
+    });
+    return { status: 200, body: { client } };
+  }
+
   private removePendingRegistration(id: string) {
     const refusal = this.refuseNonSuperuser();
     if (refusal) return refusal;
@@ -4203,7 +4628,7 @@ export class MockApi {
     }
     if (
       clientId !== undefined &&
-      (typeof clientId !== "string" || !OAUTH_CLIENTS.some(({ id }) => id === clientId))
+      (typeof clientId !== "string" || !this.oauthClients().some(({ id }) => id === clientId))
     ) {
       return {
         status: 400,

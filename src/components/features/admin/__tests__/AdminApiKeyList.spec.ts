@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import AdminApiKeyList from "@/components/features/admin/AdminApiKeyList.vue";
+import { Messages } from "@/constants/messages";
 import { formatDate } from "@/scripts/utility/dateUtil";
 import type { ApiKey } from "@/types/api/apiKeys";
 import { anApiKey } from "@/__tests__/helpers/admin";
@@ -27,6 +28,11 @@ describe("AdminApiKeyList", () => {
     );
     expect(row.find(".key__expired").exists()).toBe(false);
     expect(wrapper.find("button").exists()).toBe(false);
+  });
+
+  it("says when a key has no scopes left", () => {
+    const wrapper = mountList([anApiKey("k1", { scopes: [] })]);
+    expect(wrapper.find(".key__scopes").text()).toBe(Messages.ApiKeys.noScopes);
   });
 
   it("says when a key never expires or was never used, and stresses one that expired", () => {

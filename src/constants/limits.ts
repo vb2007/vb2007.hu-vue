@@ -131,6 +131,21 @@ export class Limits {
     ] as const satisfies readonly ApiKeyScope[];
   };
 
+  /**
+   * The admin's OAuth clients (vb2007/vb2007.hu-api#650), like the API's `oauthClients` checks: an
+   * id or scope is a name of lowercase letters, digits and hyphens that starts with a letter or
+   * digit, and an id can't be the first part of an API key scope, compared lowercased.
+   */
+  static readonly OauthClient = class {
+    static readonly nameMaxLength: number = 64;
+    static readonly namePattern: RegExp = /^[a-z0-9][a-z0-9-]{0,63}$/;
+    static readonly reservedIds: readonly string[] = [
+      ...new Set(Limits.ApiKeys.scopes.map((scope) => scope.split(":")[0].toLowerCase()))
+    ];
+    /** Hosts a redirect URI may use plain http on. */
+    static readonly loopbackHosts: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
+  };
+
   static readonly Upload = class {
     /**
      * The API's `UPLOAD_JSON_VALIDATION_MAX_BYTES` (vb2007/vb2007.hu-api#529): a file it would store
@@ -140,6 +155,16 @@ export class Limits {
     static readonly jsonMaxBytes: number = 1024 * 1024;
     /** The smallest file size limit the API takes (`isMaxFileSize`, vb2007/vb2007.hu-api#623). */
     static readonly minMaxFileSizeBytes: number = 1;
+    /**
+     * Files this big go in chunks (vb2007/vb2007.hu-api#640): Cloudflare refuses request bodies over
+     * 100 MB, whatever the account's file size limit, so this stays a margin under that.
+     */
+    static readonly chunkedFromBytes: number = 90 * 1000 * 1000;
+    /**
+     * One chunk: the API takes at most 64 MB (`CHUNKED_UPLOAD_CHUNK_MAX_BYTES`) and advises 32 MB
+     * or less, so a chunk ends well inside its 5-minute request timeout.
+     */
+    static readonly chunkBytes: number = 32 * 1024 * 1024;
   };
 
   /** An upload's display name (the API's `isUploadFileName`), checked after trimming. */

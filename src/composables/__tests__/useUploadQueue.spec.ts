@@ -9,6 +9,12 @@ import { deferResponse, jsonResponse, mockFetch } from "@/__tests__/helpers/fetc
 import { mountComposable } from "@/__tests__/helpers/host";
 import { aFile, anUpload, someUsage } from "@/__tests__/helpers/uploads";
 import { mockXhr, type FakeXhr } from "@/__tests__/helpers/xhr";
+import { discardChunked, sendUpload, UploadError } from "@/scripts/uploads/upload";
+
+vi.mock("@/scripts/uploads/upload", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/scripts/uploads/upload")>();
+  return { ...actual, sendUpload: vi.fn(actual.sendUpload), discardChunked: vi.fn() };
+});
 
 const MB = 1024 * 1024;
 
@@ -237,6 +243,48 @@ describe("useUploadQueue", () => {
     api.dismiss(api.items.value[0].id);
 
     expect(api.items.value.map((item) => item.file.name)).toEqual(["a.png"]);
+  });
+
+  it("deletes a failed chunked upload's session once its file is taken off, and resumes it until then", async () => {
+    const session = "https://api.test/upload/chunked/0123456789abcdef01234567";
+    const dropped = () => new UploadError("Error connecting to server", false, 0, session);
+    vi.mocked(sendUpload).mockRejectedValueOnce(dropped()).mockRejectedValueOnce(dropped());
+    const { api } = mountQueue();
+    api.add([aFile("a.png"), aFile("b.png"), aFile("c.png")], "private");
+    await flushPromises();
+    expect(api.items.value.map((item) => item.sessionUrl)).toEqual([session, session, ""]);
+
+    // A retry starts clean: a resumed upload that fails again reports its session again.
+    api.retry(api.items.value[0].id);
+    expect(api.items.value[0]).toMatchObject({ status: "uploading", sessionUrl: "" });
+    requests[0].respond(201, { upload: anUpload("c") });
+    requests[1].respond(201, { upload: anUpload("a") });
+    await flushPromises();
+
+    api.dismiss(api.items.value[1].id);
+    expect(discardChunked).toHaveBeenCalledOnce();
+    expect(discardChunked).toHaveBeenCalledWith(session);
+    api.clearFinished();
+    expect(discardChunked).toHaveBeenCalledOnce();
+    expect(api.items.value).toEqual([]);
+  });
+
+  it("deletes a chunked upload's session after a retry the pre-check refused, and failed ones on leaving", async () => {
+    const session = "https://api.test/upload/chunked/0123456789abcdef01234567";
+    const dropped = () => new UploadError("Error connecting to server", false, 0, session);
+    vi.mocked(sendUpload).mockRejectedValueOnce(dropped()).mockRejectedValueOnce(dropped());
+    const { api, wrapper } = mountQueue();
+    api.add([aFile("a.png", 2 * MB), aFile("b.png", 2 * MB)], "private");
+    await flushPromises();
+
+    usage.value = someUsage({ usedBytes: 99 * MB });
+    api.retry(api.items.value[0].id);
+    expect(api.items.value[0].status).toBe("rejected");
+    api.dismiss(api.items.value[0].id);
+    expect(discardChunked).toHaveBeenCalledOnce();
+
+    wrapper.unmount();
+    expect(discardChunked).toHaveBeenCalledTimes(2);
   });
 
   it("cancels an upload in flight and one still waiting", async () => {

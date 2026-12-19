@@ -4,6 +4,7 @@
  * its token, its scopes, and when it was made, expires and was last used. Revoking them is an
  * Actions row (`AdminRevokeApiKeys`).
  */
+import { Messages } from "@/constants/messages";
 import { apiKeyDates } from "@/scripts/authentication/apiKeys";
 import type { ApiKey } from "@/types/api/apiKeys";
 import AppIcon from "@/components/ui/AppIcon.vue";
@@ -23,7 +24,7 @@ defineProps<{ keys: ApiKey[]; username: string }>();
             >{{ apiKey.hint }}</code
           >
         </h3>
-        <p class="key__scopes">{{ apiKey.scopes.join(", ") }}</p>
+        <p class="key__scopes">{{ apiKey.scopes.join(", ") || Messages.ApiKeys.noScopes }}</p>
         <!-- The dots are hidden from screen readers, which hear commas instead, and held to the fact
              after them, like a passkey's. -->
         <p class="key__dates">

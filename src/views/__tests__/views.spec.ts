@@ -15,6 +15,7 @@ import AdminUsersView from "@/views/AdminUsersView.vue";
 import AdminPastesView from "@/views/AdminPastesView.vue";
 import AdminShortLinksView from "@/views/AdminShortLinksView.vue";
 import AdminShortLinkList from "@/components/features/admin/AdminShortLinkList.vue";
+import AdminOauthClientsView from "@/views/AdminOauthClientsView.vue";
 import AdminSystemView from "@/views/AdminSystemView.vue";
 import AccountView from "@/views/AccountView.vue";
 import AccountApiKeysView from "@/views/AccountApiKeysView.vue";
@@ -365,6 +366,18 @@ describe("views", () => {
       "Pending registrations",
       "Rate limits"
     ]);
+    expect(wrapper.find('a[href="/admin"]').text()).toBe("All sections");
+  });
+
+  it("AdminAreaView shows the superuser the OAuth clients", async () => {
+    mockFetch().mockResolvedValue(jsonResponse(200, { clients: [] }));
+    asSuperuser();
+    const { wrapper } = await mountWithRouter(AdminAreaView, {}, "/admin/oauth-clients");
+
+    expect(wrapper.findComponent(AdminOauthClientsView).exists()).toBe(true);
+    expect(wrapper.findComponent(PageSection).props("width")).toBe("medium");
+    expect(wrapper.find("h1").text()).toBe("OAuth clients");
+    expect(wrapper.find("h2").text()).toBe("OAuth clients");
     expect(wrapper.find('a[href="/admin"]').text()).toBe("All sections");
   });
 

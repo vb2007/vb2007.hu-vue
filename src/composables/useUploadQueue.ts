@@ -9,7 +9,13 @@ import { HttpStatus } from "@/constants/http";
 import { Messages } from "@/constants/messages";
 import { apiRequest } from "@/scripts/api/client";
 import { isLoggedIn } from "@/scripts/authentication/authState";
-import { linkExpiresAt, sendUpload, UploadError, validateFile } from "@/scripts/uploads/upload";
+import {
+  discardChunked,
+  linkExpiresAt,
+  sendUpload,
+  UploadError,
+  validateFile
+} from "@/scripts/uploads/upload";
 import { formatExactBytes } from "@/scripts/utility/sizeUtil";
 import type { Upload, UploadUsage, UploadVisibility } from "@/types/api/uploads";
 
@@ -33,6 +39,8 @@ export interface QueueItem {
   /** Why a finished private file's link couldn't be renewed; the ticket shows it in its place. */
   linkError: string;
   result: Upload | null;
+  /** A failed chunked upload's session on the API, which Retry resumes; "" for none. */
+  sessionUrl: string;
 }
 
 /**
@@ -87,6 +95,7 @@ export const useUploadQueue = (
     item.status = "uploading";
     item.progress = 0;
     item.error = "";
+    item.sessionUrl = "";
     try {
       item.result = await sendUpload(
         item.file,
@@ -100,7 +109,8 @@ export const useUploadQueue = (
       const cancelled = error instanceof UploadError && error.cancelled;
       item.status = cancelled ? "cancelled" : "failed";
       item.error = cancelled ? "" : (error as Error).message;
-      const { status } = error as UploadError;
+      const { status, sessionUrl } = error as UploadError;
+      item.sessionUrl = sessionUrl;
       const noAnswer = !cancelled && !status && isLoggedIn.value;
       if (noAnswer || status === HttpStatus.Conflict || status === HttpStatus.ContentTooLarge) {
         onRefused();
@@ -133,7 +143,8 @@ export const useUploadQueue = (
         progress: 0,
         error,
         result: null,
-        linkError: ""
+        linkError: "",
+        sessionUrl: ""
       });
     }
     pump();
@@ -160,22 +171,35 @@ export const useUploadQueue = (
     if (isOverLimit(item.file)) onRefused();
   };
 
-  /** Takes one finished, failed or rejected file off the list. */
-  const dismiss = (id: number) => {
-    items.value = items.value.filter((item) => item.id !== id);
+  /**
+   * Deletes the sessions failed chunked uploads left, once nothing will resume them: an account
+   * can have only a few (vb2007/vb2007.hu-api#641). Even after a retry the pre-check refused, or
+   * a cancel before it started again.
+   */
+  const discardSessions = (gone: QueueItem[]) =>
+    gone.forEach((item) => item.sessionUrl && void discardChunked(item.sessionUrl));
+
+  /** Takes files off the list, with their sessions. */
+  const remove = (gone: (item: QueueItem) => boolean) => {
+    discardSessions(items.value.filter(gone));
+    items.value = items.value.filter((item) => !gone(item));
   };
 
-  const clearFinished = () => {
-    items.value = items.value.filter(
-      (item) => item.status === "queued" || item.status === "uploading"
-    );
-  };
+  /** Takes one finished, failed or rejected file off the list. */
+  const dismiss = (id: number) => remove((item) => item.id === id);
+
+  const clearFinished = () =>
+    remove((item) => item.status !== "queued" && item.status !== "uploading");
 
   const hasFinished = computed(() =>
     items.value.some((item) => item.status !== "queued" && item.status !== "uploading")
   );
 
-  onBeforeUnmount(() => controllers.forEach((controller) => controller.abort()));
+  // Leaving deletes the sessions too: the ones in flight through their abort, the failed ones here.
+  onBeforeUnmount(() => {
+    controllers.forEach((controller) => controller.abort());
+    discardSessions(items.value);
+  });
 
   /** Finished private files, whose signed links expire; not the ones that can't be renewed. */
   const signed = () =>
