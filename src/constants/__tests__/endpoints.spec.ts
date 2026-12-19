@@ -62,6 +62,7 @@ describe("Endpoints", () => {
     [Endpoints.Uploads.usage, "GET", "/uploads/usage", true],
     [Endpoints.Uploads.get, "GET", "/upload/:id", true],
     [Endpoints.Uploads.upload, "POST", "/upload", true],
+    [Endpoints.Uploads.chunked, "POST", "/upload/chunked", true],
     [Endpoints.Uploads.update, "PATCH", "/upload/:id", true],
     [Endpoints.Uploads.remove, "DELETE", "/upload/:id", true],
     [Endpoints.Sharex.upload, "GET", "/sharex/upload.sxcu", false],

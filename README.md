@@ -71,7 +71,7 @@ The site talks to [vb2007.hu-api](https://github.com/vb2007/vb2007.hu-api) at `V
 - `src/scripts/api/client.ts`: `apiRequest(Endpoints.Pastebin.get, { params: { id }, failure })` never throws. It returns `{ ok: true, data }` or `{ ok: false, status, error }`, with the error ready to show. It logs a failure once, except a request its caller aborted through `signal` (e.g. a username check that newer typing replaced), which comes back as `{ ok: false, kind: "aborted" }`. `apiErrorOf` gives the API's own message when a caller has its own fallback. `apiUrl` builds hrefs for browser navigations. On the API's logged-out 403 (`Messages.Auth.notLoggedIn`) to a request with the session cookie, `apiRequest` and the upload's XHR run the `onSessionRefused` listener before they return, and `user.ts` uses it to recheck `GET /user` and log the page out.
 - `src/constants/messages.ts`, `limits.ts` and `http.ts`: the site's own texts, the API limits checked before sending, and the HTTP methods and statuses. `oauth.ts` holds the GitHub redirects' `?oauthError=` codes (mirroring the API's `Responses.GithubOauth`), and `auth.ts` the login and register status values.
 
-Nothing else may call the API: ESLint rejects `fetch` and `XMLHttpRequest` outside `src/scripts/api/`, apart from the upload, which needs XHR's progress events (`src/scripts/uploads/upload.ts`, still built from `apiUrl` and `errorMessageFrom`).
+Nothing else may call the API: ESLint rejects `fetch` and `XMLHttpRequest` outside `src/scripts/api/`, apart from the upload, which needs XHR's progress events (`src/scripts/uploads/upload.ts`, still built from `apiUrl` and `errorMessageFrom`). A file of `Limits.Upload.chunkedFromBytes` or more, which Cloudflare's 100 MB request limit would refuse, goes in chunks through [tus-js-client](https://github.com/tus/tus-js-client) to `POST /upload/chunked` instead. A failed one resumes on Retry, or when the same file is picked again with the same visibility. Cancelling it, or taking its failed ticket off the list, deletes its session on the API, since an account can have only 5 unfinished ones.
 
 ## Docker
 
@@ -227,7 +227,7 @@ To roll back, re-run the workflow on an older commit's run, or on the host run `
     | Time | `api.clockRunsFor(ms)` moves the mock's clock (codes, cooldowns, signed links) |
     | Failures and limits | `api.limitsMailSends()`, `api.locksLogins(retryAfter)`, `api.statsFail()`, and the other fault and limit switches (see the `MockApi` doc comment in `e2e/fixtures.ts`) |
 
-    The endpoints share in-memory stores that tests can also read or change directly: `api.shortLinks`, `api.pastes`, `api.uploads` and `api.users`. Short links shortened in a test resolve through the mocked lookup endpoint and API redirect.
+    The endpoints share in-memory stores that tests can also read or change directly: `api.shortLinks`, `api.pastes`, `api.uploads` (with `api.chunkedUploads`, the unfinished tus sessions of `POST /upload/chunked`) and `api.users`. Short links shortened in a test resolve through the mocked lookup endpoint and API redirect.
   - A request to an endpoint the fixture doesn't know fails the test, so add a case to `MockApi.respond` when the app starts calling a new endpoint.
   - `e2e/fixtures.ts` is an independent double of the API, matched by path: don't import `Endpoints` there, or the e2e suite would check the code against itself.
 

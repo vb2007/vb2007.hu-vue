@@ -1,3 +1,5 @@
+import { mkdir, truncate, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, getFromApi, MOCK_EMAIL, MOCK_PASSWORD, test } from "./fixtures";
 
@@ -645,4 +647,48 @@ test("a file just over a limit the page doesn't know yet gets the API's own refu
   ).toBeVisible();
   await expect(page.getByText(/^Up to 1,500,000 bytes each\./)).toBeVisible();
   expect(api.uploads).toHaveLength(0);
+});
+
+test("a file too big for one request goes in chunks, and a dropped chunk is sent again", async ({
+  page,
+  api
+}, testInfo) => {
+  test.setTimeout(120_000);
+  api.loggedInAs();
+  // Sparse: over the chunked threshold (90 MB) without writing the bytes.
+  const path = testInfo.outputPath("film.mp4");
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, "");
+  await truncate(path, 91_000_000);
+
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/upload/chunked")) sent.push(request.method());
+  });
+  // The second chunk's connection drops once: tus asks where the session stands, then goes on.
+  let dropped = false;
+  await page.route(
+    (url) => url.pathname.startsWith("/upload/chunked/"),
+    (route) => {
+      const chunk = route.request().method() === "PATCH";
+      if (chunk && sent.filter((method) => method === "PATCH").length === 2 && !dropped) {
+        dropped = true;
+        return route.abort("connectionreset");
+      }
+      return route.fallback();
+    }
+  );
+  await page.goto("/upload");
+  await expect(page.getByText("No uploads yet.")).toBeVisible();
+
+  await page.getByLabel("Files to upload").setInputFiles(path);
+
+  const queue = page.getByRole("region", { name: "On the way" });
+  // Some 91 MB through the browser and the route: slow on a busy runner.
+  await expect(queue.getByText("Uploaded · Private")).toBeVisible({ timeout: 60_000 });
+  expect(api.uploads).toHaveLength(1);
+  expect(api.uploads[0]).toMatchObject({ originalFileName: "film.mp4", fileSize: 91_000_000 });
+  expect(api.chunkedUploads.size).toBe(0);
+  // 32 MiB chunks: three, one of them twice, and a HEAD between.
+  expect(sent).toEqual(["POST", "PATCH", "PATCH", "HEAD", "PATCH", "PATCH"]);
 });

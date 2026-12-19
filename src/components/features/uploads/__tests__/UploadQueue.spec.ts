@@ -16,6 +16,7 @@ const item = (status: QueueStatus, overrides: Partial<QueueItem> = {}): QueueIte
   error: "",
   result: null,
   linkError: "",
+  sessionUrl: "",
   ...overrides
 });
 

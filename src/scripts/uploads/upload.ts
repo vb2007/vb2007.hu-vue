@@ -1,15 +1,17 @@
+import type { DetailedError, HttpRequest, HttpResponse, Upload as TusUpload } from "tus-js-client";
 import { Endpoints } from "@/constants/endpoints";
-import { isSuccessStatus } from "@/constants/http";
+import { HttpMethod, HttpStatus, isSuccessStatus } from "@/constants/http";
 import { Limits } from "@/constants/limits";
 import { Messages } from "@/constants/messages";
-import { apiUrl, errorMessageFrom, noticeSessionRefusal } from "@/scripts/api/client";
-import type { BodyOf, ResponseOf } from "@/scripts/api/endpoint";
-import { isLoggedIn } from "@/scripts/authentication/authState";
+import { apiRequest, apiUrl, errorMessageFrom, noticeSessionRefusal } from "@/scripts/api/client";
+import type { BodyOf, Endpoint, ResponseOf } from "@/scripts/api/endpoint";
+import { isLoggedIn, userId } from "@/scripts/authentication/authState";
 import { fetchUserDetails } from "@/scripts/authentication/user";
 import { formatTime } from "@/scripts/utility/dateUtil";
 import { formatBytes, formatExactBytes } from "@/scripts/utility/sizeUtil";
 import type {
   AllowedUploadType,
+  ChunkedUploadMetadata,
   Upload,
   UploadCategory,
   UploadUsage,
@@ -145,24 +147,63 @@ export const validateFile = (
   return "";
 };
 
-/** `status` is the API's answer, 0 when there was none. */
+/**
+ * `status` is the API's answer, 0 when there was none. `sessionUrl` is a chunked upload's session
+ * left on the API, which `discardChunked` removes once the user gives up on it.
+ */
 export class UploadError extends Error {
   constructor(
     message: string,
     readonly cancelled = false,
-    readonly status = 0
+    readonly status = 0,
+    readonly sessionUrl = ""
   ) {
     super(message);
   }
 }
 
-/** `readJson` for an XMLHttpRequest: the parsed body, or null when there's none. */
-const readXhrJson = (request: XMLHttpRequest): unknown => {
+const cancelledError = () => new UploadError(Messages.Uploads.cancelled, true);
+
+/** The parsed JSON body, or null when there's none. */
+const parseJson = (text: string): unknown => {
   try {
-    return JSON.parse(request.responseText);
+    return JSON.parse(text);
   } catch {
     return null;
   }
+};
+
+/** The API's refusal, after an ended session has logged the page out, like `apiRequest`. */
+const refusalError = async (
+  endpoint: Endpoint,
+  status: number,
+  statusText: string,
+  body: unknown,
+  sessionUrl = ""
+) => {
+  await noticeSessionRefusal(endpoint, status, body);
+  return new UploadError(
+    errorMessageFrom(body, status, statusText, Messages.Uploads.uploadFailed),
+    false,
+    status,
+    sessionUrl
+  );
+};
+
+/**
+ * A request that got no answer. The API answers some uploads before reading their body (an ended
+ * session's 403, an over-limit 413) and closes the connection (vb2007/vb2007.hu-api#451, #455).
+ * A browser still sending then may report a network error instead of that answer, so ask whether
+ * the session is gone. `fetchUserDetails` logs the page out on the API's 403; a lookup that fails
+ * any other way leaves `isLoggedIn` alone, and that stays a connection error.
+ */
+const noAnswerError = async (signal?: AbortSignal, sessionUrl = "") => {
+  const kept = await fetchUserDetails();
+  // Once the request has failed, `abort()` fires no `abort` event, so a cancel made while the
+  // session was being checked only shows in the signal.
+  if (signal?.aborted) return cancelledError();
+  const message = !kept && !isLoggedIn.value ? Messages.Auth.notLoggedIn : Messages.connectionError;
+  return new UploadError(message, false, 0, sessionUrl);
 };
 
 /**
@@ -171,7 +212,7 @@ const readXhrJson = (request: XMLHttpRequest): unknown => {
  * A dropped connection is checked against the session first: an ended one rejects with the same
  * `Messages.Auth.notLoggedIn` text the API's own 403 carries.
  */
-export const sendUpload = (
+const sendWhole = (
   file: File,
   visibility: UploadVisibility,
   onProgress: (fraction: number) => void,
@@ -187,41 +228,17 @@ export const sendUpload = (
       if (event.lengthComputable) onProgress(event.loaded / event.total);
     };
     request.onload = () => {
-      const body = readXhrJson(request);
+      const body = parseJson(request.responseText);
       // Like `apiRequest`, a success without a JSON body counts as a failure.
       if (isSuccessStatus(request.status) && body !== null) {
         onProgress(1);
         resolve((body as ResponseOf<typeof endpoint>).upload);
       } else {
-        const error = new UploadError(
-          errorMessageFrom(body, request.status, request.statusText, Messages.Uploads.uploadFailed),
-          false,
-          request.status
-        );
-        // Like `apiRequest`, an ended session logs the page out before the failure comes back.
-        void noticeSessionRefusal(endpoint, request.status, body).finally(() => reject(error));
+        void refusalError(endpoint, request.status, request.statusText, body).then(reject);
       }
     };
-    // The API answers some uploads before reading their body (an ended session's 403, an
-    // over-limit 413) and closes the connection (vb2007/vb2007.hu-api#451, #455). A browser still
-    // sending then may report a network error instead of that answer, so ask whether the session
-    // is gone. `fetchUserDetails` logs the page out on the API's 403; a lookup that fails any other
-    // way leaves `isLoggedIn` alone, and that stays a connection error.
-    request.onerror = () =>
-      void fetchUserDetails().then((kept) => {
-        // Once the request has failed, `abort()` fires no `abort` event, so a cancel made while the
-        // session was being checked only shows in the signal.
-        if (signal?.aborted) {
-          reject(new UploadError(Messages.Uploads.cancelled, true));
-        } else {
-          reject(
-            new UploadError(
-              !kept && !isLoggedIn.value ? Messages.Auth.notLoggedIn : Messages.connectionError
-            )
-          );
-        }
-      });
-    request.onabort = () => reject(new UploadError(Messages.Uploads.cancelled, true));
+    request.onerror = () => void noAnswerError(signal).then(reject);
+    request.onabort = () => reject(cancelledError());
     signal?.addEventListener("abort", () => request.abort(), { once: true });
 
     // The API reads `visibility` while the file streams in, so it has to come first.
@@ -231,6 +248,136 @@ export const sendUpload = (
     body.append("file", fields.file);
     request.send(body);
   });
+
+/** Waits between a chunk's tries; a chunk that succeeds resets them. */
+const CHUNK_RETRY_DELAYS_MS = [0, 1000, 3000, 5000, 10000];
+
+/** What every tus request needs: the session cookie, and which failures are worth another try. */
+const chunkedRequestOptions = {
+  retryDelays: CHUNK_RETRY_DELAYS_MS,
+  onBeforeRequest: (request: HttpRequest) => {
+    (request.getUnderlyingObject() as XMLHttpRequest).withCredentials =
+      Endpoints.Uploads.chunked.credentials;
+  },
+  /**
+   * tus-js-client's default (no answer, a 5xx, a 409 or a 423), except the session cap's 409 on
+   * `POST`, which waiting can't lift. A `PATCH`'s 409 is a wrong offset, which a retry looks up.
+   */
+  onShouldRetry: (error: DetailedError) => {
+    const status = error.originalResponse?.getStatus() ?? 0;
+    if (status === HttpStatus.Conflict && error.originalRequest.getMethod() === HttpMethod.Post) {
+      return false;
+    }
+    const retryable =
+      status < HttpStatus.BadRequest ||
+      status >= HttpStatus.InternalServerError ||
+      status === HttpStatus.Conflict ||
+      status === HttpStatus.Locked;
+    return retryable && navigator.onLine;
+  }
+};
+
+/**
+ * Sends one file in chunks with tus (vb2007/vb2007.hu-api#641), for files Cloudflare won't pass in
+ * one request. Picks up where an earlier try of the same file with the same visibility stopped,
+ * in this browser and account. A cancel deletes the session on the API, which frees one of the
+ * account's few unfinished ones. Settles like `sendWhole`.
+ */
+const sendChunked = async (
+  file: File,
+  visibility: UploadVisibility,
+  onProgress: (fraction: number) => void,
+  signal?: AbortSignal
+): Promise<Upload> => {
+  const endpoint = Endpoints.Uploads.chunked;
+  const tus = await import("tus-js-client");
+  if (signal?.aborted) throw cancelledError();
+
+  /** The upload the session became: the last `PATCH` answers with it, a resumed finished one doesn't. */
+  const finished = async (upload: TusUpload, lastResponse: HttpResponse) => {
+    const body = parseJson(lastResponse.getBody()) as ResponseOf<
+      typeof Endpoints.Uploads.upload
+    > | null;
+    if (body?.upload) return body.upload;
+    const result = await apiRequest(Endpoints.Uploads.get, {
+      params: { id: upload.url!.split("/").pop()! },
+      failure: Messages.Uploads.uploadFailed
+    });
+    if (result.ok) return result.data.upload;
+    throw new UploadError(result.error, false, result.kind === "http" ? result.status : 0);
+  };
+
+  const failed = (upload: TusUpload, error: Error | DetailedError) => {
+    const response = (error as DetailedError).originalResponse;
+    const sessionUrl = upload.url ?? "";
+    if (!response) return noAnswerError(signal, sessionUrl);
+    const { statusText } = response.getUnderlyingObject() as XMLHttpRequest;
+    const body = parseJson(response.getBody());
+    return refusalError(endpoint, response.getStatus(), statusText, body, sessionUrl);
+  };
+
+  const metadata: ChunkedUploadMetadata = { filename: file.name, visibility };
+  return new Promise<Upload>((resolve, reject) => {
+    const upload: TusUpload = new tus.Upload(file, {
+      ...chunkedRequestOptions,
+      endpoint: apiUrl(endpoint),
+      chunkSize: Limits.Upload.chunkBytes,
+      metadata,
+      removeFingerprintOnSuccess: true,
+      // The stored sessions are per account: another account's would only answer 404.
+      fingerprint: async (input, options) =>
+        `${await tus.defaultOptions.fingerprint(input, options)}-${userId.value}`,
+      onProgress: (sent, total) => onProgress(sent / total),
+      onSuccess: ({ lastResponse }) => void finished(upload, lastResponse).then(resolve, reject),
+      onError: (error) => void failed(upload, error).then(reject)
+    });
+
+    signal?.addEventListener(
+      "abort",
+      () => {
+        // A session the API keeps anyway is swept after a day.
+        upload.abort(true).catch(() => {});
+        reject(cancelledError());
+      },
+      { once: true }
+    );
+
+    void upload.findPreviousUploads().then((previous) => {
+      if (signal?.aborted) return;
+      const resumable = previous
+        .filter((entry) => entry.metadata.visibility === visibility)
+        .sort((a, b) => b.creationTime.localeCompare(a.creationTime))[0];
+      if (resumable) upload.resumeFromPreviousUpload(resumable);
+      upload.start();
+    });
+  });
+};
+
+/**
+ * Sends one file, in chunks when it's too big for one request. Rejects with an `UploadError`
+ * carrying the API's message, or `cancelled` on abort. A dropped connection is checked against the
+ * session first: an ended one rejects with the same `Messages.Auth.notLoggedIn` text the API's own
+ * 403 carries.
+ */
+export const sendUpload = (
+  file: File,
+  visibility: UploadVisibility,
+  onProgress: (fraction: number) => void,
+  signal?: AbortSignal
+) =>
+  (file.size >= Limits.Upload.chunkedFromBytes ? sendChunked : sendWhole)(
+    file,
+    visibility,
+    onProgress,
+    signal
+  );
+
+/** Deletes a chunked upload's session that a failed upload left, once the user gives up on it. */
+export const discardChunked = async (sessionUrl: string) => {
+  const tus = await import("tus-js-client");
+  // A session that's already gone, or that can't be reached now, is swept after a day.
+  await tus.Upload.terminate(sessionUrl, chunkedRequestOptions).catch(() => {});
+};
 
 /** Why a new display name is rejected, or "" when it's fine; the same rules as the API. */
 export const validateFileName = (name: string) => {

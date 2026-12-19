@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
-import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { test as base, expect, type Page, type Request, type Route } from "@playwright/test";
 
 /**
  * Stand-in for the vb2007.hu API. Every request that doesn't go to the preview server is routed
@@ -17,7 +17,8 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  * routes, `GET /user`'s `isSuperuser`, deleting or changing anyone's paste or short link), so logging in there opens the admin page;
  * its overview counts `GET /admin/stats` from the mock's own admin list, pastes, short links and uploads (`api.statsFail()` makes it a bare 502),
  * and its upload settings are the ones `PATCH /admin/settings` stored (`api.settings`), else the API's env defaults, which every account without its own
- * quota or file size limit goes by (the admin rows, `GET /uploads/usage`, `POST /upload`),
+ * quota or file size limit goes by (the admin rows, `GET /uploads/usage`, `POST /upload`, the tus routes of `POST /upload/chunked`, whose
+ * unfinished sessions are `api.chunkedUploads`),
  * and `GET /admin/mail-budget` reports `api.sentMailToday(n)` mails (0 by default) of the API's default 250; `{ githubLinked: true }` links GitHub as @e2e-octocat, and `{ password: false }` makes it a GitHub-only account.
  * A password account's password is `api.password`: `MOCK_PASSWORD` until it's set or changed.
  * `PATCH /user/email` checks it too. It doesn't change the address: it "mails" `MOCK_EMAIL_CODE` to the new one and
@@ -249,7 +250,22 @@ export interface MockListedUser extends Omit<MockAdminUser, "isSuperuser" | "upl
 }
 
 /** `newSession` sets a fresh `__Host-VB-AUTH` cookie and retires the previous one. */
-type MockResponse = { status: number; body?: unknown; location?: string; newSession?: boolean };
+type MockResponse = {
+  status: number;
+  body?: unknown;
+  location?: string;
+  newSession?: boolean;
+  /** Headers besides the CORS ones, e.g. a tus session's `Location` and `Upload-Offset`. */
+  headers?: Record<string, string>;
+};
+
+/** A tus session of `POST /upload/chunked` (vb2007/vb2007.hu-api#641): the bytes so far, not the data. */
+type MockChunkedUpload = {
+  fileName: string;
+  visibility: MockUpload["visibility"];
+  length: number;
+  offset: number;
+};
 
 /**
  * The API's 429s once its password checks or its mail sends are limited. Like every rate limiter's,
@@ -883,6 +899,9 @@ export class MockApi {
   readonly settings: MockSettings = { defaultUploadQuotaBytes: null, maxFileSizeBytes: null };
   /** The API's `UPLOADS_PER_ACCOUNT`; `uploadCapIs` lowers it so a spec can reach it. */
   private maxUploads = 10000;
+  /** Unfinished `POST /upload/chunked` sessions, by id. */
+  readonly chunkedUploads = new Map<string, MockChunkedUpload>();
+  private chunkedCount = 0;
   /** Accounts the admin page lists, oldest first. */
   readonly users: MockListedUser[] = [];
   /** The upload usage `hasUser(..., { usedBytes, count })` arranged in place of the uploads an account owns. */
@@ -1722,8 +1741,11 @@ export class MockApi {
     const headers = {
       "Access-Control-Allow-Origin": appOrigin,
       "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+      "Access-Control-Allow-Headers":
+        "Content-Type, Tus-Resumable, Upload-Length, Upload-Metadata, Upload-Offset",
+      "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+      // The API's `exposedHeaders`, which tus clients read.
+      "Access-Control-Expose-Headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable"
     };
     if (request.method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers });
@@ -1760,14 +1782,16 @@ export class MockApi {
     const response: MockResponse | undefined =
       staleSession && !PUBLIC_ROUTES.some((route) => route.test(endpoint))
         ? NOT_LOGGED_IN
-        : contentType.startsWith("multipart/form-data")
-          ? this.receiveUpload(request.postDataBuffer(), contentType)
-          : this.respond(
-              endpoint,
-              request.postDataJSON(),
-              url.searchParams,
-              staleSession ? null : this.user
-            );
+        : /^\/upload\/chunked(\/|$)/.test(url.pathname)
+          ? await this.receiveChunked(request, url.pathname, contentType)
+          : contentType.startsWith("multipart/form-data")
+            ? this.receiveUpload(request.postDataBuffer(), contentType)
+            : this.respond(
+                endpoint,
+                request.postDataJSON(),
+                url.searchParams,
+                staleSession ? null : this.user
+              );
     if (!response) {
       this.unhandled.push(`${request.method()} ${request.url()}`);
       return route.abort();
@@ -1782,6 +1806,15 @@ export class MockApi {
         status: response.status,
         headers: { ...headers, "Set-Cookie": sessionCookie },
         json: response.body ?? {}
+      });
+    }
+    if (response.headers) {
+      // A tus answer: `HEAD` and `204` carry no body.
+      const bodyless = request.method() === "HEAD" || response.status === 204;
+      return route.fulfill({
+        status: response.status,
+        headers: { ...headers, ...response.headers },
+        ...(bodyless ? { body: "" } : { json: response.body ?? {} })
       });
     }
     return route.fulfill({ status: response.status, headers, json: response.body ?? {} });
@@ -3680,6 +3713,201 @@ export class MockApi {
     });
     return {
       status: 201,
+      body: { message: "File uploaded successfully.", upload: this.served(upload) }
+    };
+  }
+
+  /**
+   * The tus routes of vb2007/vb2007.hu-api#641: `POST /upload/chunked` checks `Tus-Resumable`, `Upload-Length`, the
+   * name and visibility in `Upload-Metadata`, the file size limit, the 5 unfinished sessions and the upload limits; then
+   * `HEAD`, `PATCH` and `DELETE /upload/chunked/:id` on the user's own session. The last `PATCH` goes through the same
+   * checks as `POST /upload`'s file and answers `201` like it. Unlike the API, the record gets its own id and `HEAD` on a
+   * finished session answers 404. A chunk's size is its body's, else its Content-Length.
+   */
+  private async receiveChunked(
+    request: Request,
+    path: string,
+    contentType: string
+  ): Promise<MockResponse | undefined> {
+    if (!this.user) return NOT_LOGGED_IN;
+    const tus = { "Tus-Resumable": "1.0.0" };
+    if ((await request.headerValue("tus-resumable")) !== "1.0.0") {
+      return { status: 412, headers: tus, body: { error: "Tus-Resumable must be 1.0.0." } };
+    }
+    const method = request.method();
+    const byteCount = (value: string | null) =>
+      value !== null && /^\d{1,16}$/.test(value) ? Number(value) : undefined;
+
+    if (path === "/upload/chunked") {
+      if (method !== "POST") return undefined;
+      const length = byteCount(await request.headerValue("upload-length"));
+      if (!length) {
+        return {
+          status: 400,
+          headers: tus,
+          body: { error: "Upload-Length must be a whole number of bytes from 1." }
+        };
+      }
+      const metadata = new Map(
+        ((await request.headerValue("upload-metadata")) ?? "")
+          .split(",")
+          .filter(Boolean)
+          .map((pair) => {
+            const [key, value = ""] = pair.trim().split(" ");
+            return [key, Buffer.from(value, "base64").toString("utf8")] as const;
+          })
+      );
+      const fileName = metadata.get("filename")?.trim() ?? "";
+      if (!fileName || fileName.length > 255 || /[/\\\u0000-\u001f\u007f]/.test(fileName)) {
+        return {
+          status: 400,
+          headers: tus,
+          body: {
+            error: "File names must be 1–255 characters, without slashes or control characters."
+          }
+        };
+      }
+      const visibility = metadata.get("visibility") ?? "private";
+      if (visibility !== "public" && visibility !== "private") {
+        return {
+          status: 400,
+          headers: tus,
+          body: { error: "Visibility must be public or private." }
+        };
+      }
+      const maxFileSizeBytes = this.maxFileSizeBytes();
+      if (length > maxFileSizeBytes) {
+        const limit =
+          maxFileSizeBytes % MB === 0 ? `${maxFileSizeBytes / MB} MB` : `${maxFileSizeBytes} byte`;
+        return {
+          status: 413,
+          headers: tus,
+          body: { error: `The upload is larger than the ${limit} file size limit allows.` }
+        };
+      }
+      if (this.chunkedUploads.size >= 5) {
+        return {
+          status: 409,
+          headers: tus,
+          body: {
+            error:
+              "An account can have at most 5 unfinished chunked uploads: finish or delete one first."
+          }
+        };
+      }
+      if (this.uploads.length + 1 > this.maxUploads) {
+        return {
+          status: 409,
+          headers: tus,
+          body: {
+            error: `An account can have at most ${this.maxUploads} uploads: delete one first.`
+          }
+        };
+      }
+      if (this.usedBytes() + length > this.uploadQuotaBytes()) {
+        return {
+          status: 413,
+          headers: tus,
+          body: { error: "This upload would go over your storage quota." }
+        };
+      }
+      const id = (++this.chunkedCount).toString(16).padStart(24, "c");
+      this.chunkedUploads.set(id, { fileName, visibility, length, offset: 0 });
+      return {
+        status: 201,
+        headers: { ...tus, Location: `/upload/chunked/${id}`, "Upload-Offset": "0" },
+        body: { id }
+      };
+    }
+
+    const id = path.slice("/upload/chunked/".length);
+    const session = this.chunkedUploads.get(id);
+    const notFound = {
+      status: 404,
+      headers: tus,
+      body: { error: "There is no such chunked upload." }
+    } satisfies MockResponse;
+    if (method === "HEAD") {
+      if (!session) return notFound;
+      return {
+        status: 200,
+        headers: {
+          ...tus,
+          "Upload-Offset": String(session.offset),
+          "Upload-Length": String(session.length)
+        }
+      };
+    }
+    if (method === "DELETE") {
+      if (!session) return notFound;
+      this.chunkedUploads.delete(id);
+      return { status: 204, headers: tus };
+    }
+    if (method !== "PATCH") return undefined;
+    if (!session) return notFound;
+    if (contentType.split(";")[0].trim().toLowerCase() !== "application/offset+octet-stream") {
+      return {
+        status: 415,
+        headers: tus,
+        body: { error: "Chunks must be sent as application/offset+octet-stream." }
+      };
+    }
+    if (byteCount(await request.headerValue("upload-offset")) !== session.offset) {
+      return {
+        status: 409,
+        headers: tus,
+        body: {
+          error:
+            "Upload-Offset doesn't match the bytes received so far: send a HEAD request for the current offset."
+        }
+      };
+    }
+    const chunkBytes =
+      request.postDataBuffer()?.length ?? byteCount(await request.headerValue("content-length"));
+    if (chunkBytes === undefined) {
+      return { status: 411, headers: tus, body: { error: "A chunk needs a Content-Length." } };
+    }
+    if (chunkBytes > 64 * MB) {
+      return { status: 413, headers: tus, body: { error: "A chunk can be at most 64 MB." } };
+    }
+    if (session.offset + chunkBytes > session.length) {
+      return {
+        status: 413,
+        headers: tus,
+        body: { error: "The chunk goes past the Upload-Length of the chunked upload." }
+      };
+    }
+    session.offset += chunkBytes;
+    const offset = { ...tus, "Upload-Offset": String(session.offset) };
+    if (session.offset < session.length) return { status: 204, headers: offset };
+
+    // The last chunk: the session ends, and the file goes through `POST /upload`'s quota and type checks.
+    this.chunkedUploads.delete(id);
+    if (this.uploads.length + 1 > this.maxUploads) {
+      return {
+        status: 409,
+        headers: offset,
+        body: { error: `An account can have at most ${this.maxUploads} uploads: delete one first.` }
+      };
+    }
+    if (this.usedBytes() + session.length > this.uploadQuotaBytes()) {
+      return {
+        status: 413,
+        headers: offset,
+        body: { error: "This upload would go over your storage quota." }
+      };
+    }
+    const extension = session.fileName.slice(session.fileName.lastIndexOf(".")).toLowerCase();
+    if (!ALLOWED_TYPES.some((type) => type.extension === extension)) {
+      return { status: 415, headers: offset, body: { error: "This file type isn't supported." } };
+    }
+    const upload = this.hasUpload(session.fileName, {
+      fileSize: session.length,
+      visibility: session.visibility
+    });
+    return {
+      status: 201,
+      headers: offset,
       body: { message: "File uploaded successfully.", upload: this.served(upload) }
     };
   }

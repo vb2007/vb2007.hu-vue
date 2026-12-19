@@ -89,6 +89,7 @@ import type {
   ShortUrlsResponse
 } from "@/types/api/shortener";
 import type {
+  ChunkedUploadCreated,
   UpdateUploadBody,
   UploadDeletedResponse,
   UploadFileFields,
@@ -480,6 +481,16 @@ export class Endpoints {
     static readonly upload = defineEndpoint<UploadFileFields, UploadSavedResponse>()({
       method: HttpMethod.Post,
       path: "/upload",
+      credentials: true
+    });
+    /**
+     * Starts a tus 1.0.0 upload in chunks (vb2007/vb2007.hu-api#641), for files Cloudflare won't
+     * pass in one request. tus-js-client sends it and the session's `HEAD`, `PATCH` and `DELETE`
+     * to the `Location` it answers with, not `apiRequest`.
+     */
+    static readonly chunked = defineEndpoint<undefined, ChunkedUploadCreated>()({
+      method: HttpMethod.Post,
+      path: "/upload/chunked",
       credentials: true
     });
     static readonly update = defineEndpoint<UpdateUploadBody, UploadSavedResponse>()({
