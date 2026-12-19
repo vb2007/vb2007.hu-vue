@@ -14,6 +14,7 @@ describe("BaseInput", () => {
     expect(input.attributes("aria-invalid")).toBeUndefined();
     expect(input.attributes("aria-describedby")).toBeUndefined();
     expect(input.attributes("maxlength")).toBeUndefined();
+    expect(input.attributes("spellcheck")).toBeUndefined();
     expect(input.classes()).not.toContain("field__input--mono");
     expect(wrapper.find(".field__hint").exists()).toBe(false);
     expect(wrapper.find(".field__error").exists()).toBe(false);
@@ -27,6 +28,7 @@ describe("BaseInput", () => {
         placeholder: "me@example.com",
         autocomplete: "email",
         autocapitalize: "off",
+        spellcheck: "false",
         required: true,
         mono: true,
         maxlength: Limits.Email.maxLength
@@ -39,6 +41,7 @@ describe("BaseInput", () => {
       placeholder: "me@example.com",
       autocomplete: "email",
       autocapitalize: "off",
+      spellcheck: "false",
       maxlength: String(Limits.Email.maxLength)
     });
     expect(input.attributes("required")).toBeDefined();
