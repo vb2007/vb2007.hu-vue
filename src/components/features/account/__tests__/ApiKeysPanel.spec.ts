@@ -140,6 +140,13 @@ describe("ApiKeysPanel", () => {
     expect(key(panel, "Rotate Deploy bot").exists()).toBe(true);
   });
 
+  it("says when a key has no scopes left, its app scopes gone with their client", async () => {
+    const panel = await mountPanel({ ...DEPLOY, scopes: [] });
+    const [row] = rows(panel);
+    expect(row.find("ul").exists()).toBe(false);
+    expect(row.find(".api-key__none").text()).toBe(Messages.ApiKeys.noScopes);
+  });
+
   it("says there are none yet, and offers to create one", async () => {
     const panel = await mountPanel();
 

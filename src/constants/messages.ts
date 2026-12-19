@@ -551,6 +551,11 @@ export class Messages {
     static readonly createFailed: string = "Failed to create the API key";
     static readonly rotateFailed: string = "Failed to rotate the API key";
     static readonly deleteFailed: string = "Failed to delete the API key";
+    /**
+     * A key whose app scopes all went with their OAuth client (vb2007/vb2007.hu-api#651): it allows
+     * no route.
+     */
+    static readonly noScopes: string = "No scopes left: it can't call anything.";
     static readonly nameMissing: string = "Give the API key a name.";
     /** The API's wording: the name goes into a security notice e-mail. */
     static readonly nameInvalidCharacters: string =

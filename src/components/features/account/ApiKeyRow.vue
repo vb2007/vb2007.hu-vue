@@ -90,9 +90,15 @@ const remove = async () => {
         <span class="visually-hidden">Token ending in </span><span aria-hidden="true">…</span
         >{{ apiKey.hint }}
       </p>
-      <ul class="api-key__scopes" :aria-label="`Scopes of ${apiKey.name}`">
+      <ul
+        v-if="apiKey.scopes.length"
+        class="api-key__scopes"
+        :aria-label="`Scopes of ${apiKey.name}`"
+      >
         <li v-for="scope in apiKey.scopes" :key="scope" class="api-key__scope">{{ scope }}</li>
       </ul>
+      <!-- Its app scopes went with their OAuth client. -->
+      <p v-else class="api-key__scopes api-key__none">{{ Messages.ApiKeys.noScopes }}</p>
       <!-- The dots are hidden from screen readers, which hear commas instead; a no-break space
            keeps each with the fact after it, never alone at a line's end. -->
       <p class="api-key__dates">
@@ -204,6 +210,11 @@ const remove = async () => {
   line-height: 1.7;
   /* An app's scope can be as long as the row is wide at 320 px. */
   overflow-wrap: anywhere;
+}
+
+.api-key__none {
+  font-size: var(--fs-sm);
+  color: var(--c-ink-soft);
 }
 
 .api-key__dates {

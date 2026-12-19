@@ -126,7 +126,7 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  * `GET /oauth/clients/:clientId` (public) answers every client of `OAUTH_CLIENTS` (`spotdl`, named "spotdl-web", with `spotdl:submit`,
  * and `no-redirects`, which users can't sign in to) and 404 for any other id; `POST /user/api-keys` takes their app scopes next to the built-in ones.
  * Those two are the environment's, read-only; the superuser manages the database's own clients (vb2007/vb2007.hu-api#650) through `/admin/oauth-clients`,
- * which lists both sorted by id, and `api.hasOauthClient(...)` arranges one. A database client is a registered client like the others: the lookup,
+ * which lists both sorted by id (a database client hides the environment's of the same id until it's deleted), and `api.hasOauthClient(...)` arranges one. A database client is a registered client like the others: the lookup,
  * the authorize page, app scopes and rate-limit clearing all take it. Creating answers `MOCK_OAUTH_CLIENT_SECRET`, rotating `MOCK_OAUTH_CLIENT_SECRET`
  * with the rotation's count appended; deleting a client, or removing scopes from it, strips its `<id>:<scope>` app scopes from every API key.
  * `api.hasMfaTotp()` turns an authenticator app on instead (vb2007/vb2007.hu-api#447): `POST /auth/mfa/verify` then takes `{ method: "totp", code: MOCK_TOTP_CODE }`, nothing mailed.
@@ -313,10 +313,7 @@ export interface MockOauthClient {
 }
 /** The secret `POST /admin/oauth-clients` answers, in place of the API's random one. */
 export const MOCK_OAUTH_CLIENT_SECRET = "e2e-oauth-client-secret";
-/**
- * The API's `oauthClients` checks. Placeholder wording until the API's PR settles its strings:
- * the site shows whatever the API says, so only the statuses matter to the specs.
- */
+/** The API's checks of an OAuth client's fields (vb2007/vb2007.hu-api#651), in its wording. */
 const OAUTH_CLIENT_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const OAUTH_CLIENT_FIELDS = ["name", "redirectUris", "scopes", "accountStatus"];
 const OAUTH_CLIENT_NOT_FOUND: MockResponse = {
@@ -325,7 +322,10 @@ const OAUTH_CLIENT_NOT_FOUND: MockResponse = {
 };
 const OAUTH_CLIENT_READ_ONLY: MockResponse = {
   status: 409,
-  body: { error: "This OAuth client is set in the environment and can't be changed here." }
+  body: {
+    error:
+      "This client comes from OAUTH_CLIENTS and can't be changed here: edit the variable and restart the API."
+  }
 };
 const isRedirectUri = (value: unknown) => {
   if (typeof value !== "string" || !URL.canParse(value) || value.includes("#")) return false;
@@ -1194,9 +1194,14 @@ export class MockApi {
     return stored;
   }
 
-  /** Every registered client: the environment's read-only ones and the database's, sorted by id. */
+  /**
+   * Every registered client, sorted by id: the database's, and the environment's read-only ones whose id no
+   * database client has (the API's database wins while its client exists).
+   */
   private oauthClients(): MockOauthClient[] {
-    const fromEnv = OAUTH_CLIENTS.map((client) => ({
+    const fromEnv = OAUTH_CLIENTS.filter(
+      ({ id }) => !this.dbOauthClients.some((client) => client.id === id)
+    ).map((client) => ({
       ...client,
       accountStatus: false,
       source: "env" as const,
@@ -4264,7 +4269,7 @@ export class MockApi {
   /** The API's checks of a client's fields: an unknown field, then each given one in its order. */
   private oauthClientProblem(body: Record<string, unknown>, fields: string[]): string | undefined {
     const unknown = Object.keys(body).find((field) => !fields.includes(field));
-    if (unknown) return `Unknown field ${unknown}.`;
+    if (unknown) return `Unknown field ${unknown}: send only ${fields.join(", ")}.`;
     const { id, name, redirectUris, scopes, accountStatus } = body;
     if (fields.includes("id")) {
       if (typeof id !== "string" || !OAUTH_CLIENT_NAME.test(id)) {
@@ -4287,7 +4292,7 @@ export class MockApi {
       return "redirectUris must be a list of https URLs, or http ones on localhost, 127.0.0.1 or [::1], without a fragment.";
     }
     if (scopes !== undefined && !isNameList(scopes)) {
-      return "scopes must be a list of distinct names of 1-64 lowercase letters, digits or hyphens each.";
+      return "scopes must be a list of distinct names of 1-64 lowercase letters, digits or hyphens each, starting with a letter or digit.";
     }
     if (accountStatus !== undefined && typeof accountStatus !== "boolean") {
       return "accountStatus must be true or false.";
@@ -4309,8 +4314,9 @@ export class MockApi {
     const problem = this.oauthClientProblem(sent, ["id", ...OAUTH_CLIENT_FIELDS]);
     if (problem) return { status: 400, body: { error: problem } };
     const id = sent.id as string;
-    if (this.oauthClients().some((client) => client.id === id)) {
-      return { status: 409, body: { error: `There is already an OAuth client with id ${id}.` } };
+    // Only another database client takes the id: one of the environment's is overridden while it exists.
+    if (this.dbOauthClients.some((client) => client.id === id)) {
+      return { status: 409, body: { error: "An OAuth client with this id already exists." } };
     }
     const client = this.hasOauthClient(id, {
       name: (sent.name as string).trim(),
@@ -4338,12 +4344,12 @@ export class MockApi {
     if (action === "DELETE") {
       this.dbOauthClients.splice(this.dbOauthClients.indexOf(client), 1);
       this.stripAppScopes(id, client.scopes);
-      return { status: 200, body: { message: "OAuth client deleted." } };
+      return { status: 200, body: { message: "OAuth client deleted successfully." } };
     }
     const sent = body ?? {};
     const problem = Object.keys(sent).length
       ? this.oauthClientProblem(sent, OAUTH_CLIENT_FIELDS)
-      : "Send at least one of name, redirectUris, scopes or accountStatus.";
+      : "Nothing to update: send name, redirectUris, scopes or accountStatus.";
     if (problem) return { status: 400, body: { error: problem } };
     const scopes = (sent.scopes as string[] | undefined) ?? client.scopes;
     this.stripAppScopes(

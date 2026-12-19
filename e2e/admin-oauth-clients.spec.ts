@@ -18,6 +18,7 @@ test("the superuser registers a client and sees its secret once", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+  api.hasOauthClient("taken", { name: "Taken" });
 
   await page.goto("/admin");
   await page.getByRole("link", { name: /^OAuth clients/ }).click();
@@ -25,16 +26,22 @@ test("the superuser registers a client and sees its secret once", async ({
   await expect(page).toHaveTitle("OAuth clients · vb2007.hu");
   await expect(page.getByRole("heading", { level: 1, name: "OAuth clients" })).toBeVisible();
 
-  // The environment's clients are listed, read-only.
+  // The environment's clients are listed beside the database's, read-only.
   const list = page.getByRole("list", { name: "OAuth clients" });
-  await expect(list.locator(":scope > li h3")).toHaveText(["No redirects", MOCK_OAUTH_CLIENT.name]);
-  await expect(page.getByText("2 clients")).toBeVisible();
+  await expect(list.locator(":scope > li h3")).toHaveText([
+    "No redirects",
+    MOCK_OAUTH_CLIENT.name,
+    "Taken"
+  ]);
+  await expect(page.getByText("3 clients")).toBeVisible();
   await expect(list.getByText("Read-only")).toHaveCount(2);
-  await expect(list.getByRole("button")).toHaveCount(0);
+  await expect(
+    list.locator(":scope > li", { hasText: "Read-only" }).getByRole("button")
+  ).toHaveCount(0);
 
   await page.getByRole("button", { name: "Create a client" }).click();
   await expect(page.getByLabel("Client id")).toBeFocused();
-  await page.getByLabel("Client id").fill(MOCK_OAUTH_CLIENT.id);
+  await page.getByLabel("Client id").fill("taken");
   await page.getByLabel("Name", { exact: true }).fill("Tracker");
   await page.getByLabel("Redirect URIs").fill("http://tracker.example/cb");
   await page.getByRole("button", { name: "Create client" }).click();
@@ -60,13 +67,14 @@ test("the superuser registers a client and sees its secret once", async ({
   await expect(panel).toContainText("Copy it now: it won't be shown again.");
   await panel.getByRole("button", { name: "Copy secret" }).click();
   expect(await page.evaluate("navigator.clipboard.readText()")).toBe(MOCK_OAUTH_CLIENT_SECRET);
-  await expect(page.getByText("3 clients")).toBeVisible();
+  await expect(page.getByText("4 clients")).toBeVisible();
 
   const row = list.locator(":scope > li", { hasText: "Tracker" });
   await expect(row.locator(".client__scope")).toHaveText(["tracker:read", "tracker:write"]);
   await expect(row.getByText("Account status")).toBeVisible();
   await expect(row.getByText("Read-only")).toHaveCount(0);
   expect(api.dbOauthClients).toMatchObject([
+    { id: "taken" },
     {
       id: "tracker",
       name: "Tracker",
@@ -136,7 +144,7 @@ test("the superuser rotates a secret and deletes a client after confirming", asy
     "tracker:read is removed from every API key that holds it"
   );
   await page.getByRole("button", { name: "Delete Tracker" }).click();
-  await expect(page.locator(".notice")).toHaveText("OAuth client deleted.");
+  await expect(page.locator(".notice")).toHaveText("OAuth client deleted successfully.");
   await expect(page.locator(".notice")).toBeFocused();
   // Its secret no longer works, so it goes too.
   await expect(panel).toHaveCount(0);
@@ -158,4 +166,23 @@ test("the admin routes refuse to change the environment's clients", async ({ pag
   expect(
     (await callApi(page, api, "POST", "/admin/oauth-clients", { id: "admin", name: "A" })).status
   ).toBe(400);
+});
+
+test("a database client overrides the environment's of the same id until it's deleted", async ({
+  page,
+  api
+}) => {
+  api.loggedInAs("vb2007@example.com", "vb2007", { superuser: true });
+  api.hasOauthClient(MOCK_OAUTH_CLIENT.id, { name: "Override" });
+
+  await page.goto("/admin/oauth-clients");
+  const list = page.getByRole("list", { name: "OAuth clients" });
+  await expect(list.locator(":scope > li h3")).toHaveText(["No redirects", "Override"]);
+
+  await page.getByRole("button", { name: "Delete Override" }).click();
+  await page.getByRole("button", { name: "Delete Override" }).click();
+  await expect(page.locator(".notice")).toHaveText("OAuth client deleted successfully.");
+  // The list reloads: the environment's comes back, read-only.
+  await expect(list.locator(":scope > li h3")).toHaveText(["No redirects", MOCK_OAUTH_CLIENT.name]);
+  await expect(list.getByText("Read-only")).toHaveCount(2);
 });
